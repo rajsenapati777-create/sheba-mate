@@ -109,7 +109,22 @@ button{cursor:pointer}
 <span onclick="goTo('appBanner')">⚙️<br>More</span>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
+  authDomain: "shebamate.firebaseapp.com",
+  projectId: "shebamate",
+  storageBucket: "shebamate.firebasestorage.app",
+  messagingSenderId: "595277610970",
+  appId: "1:595277610970:web:832ed9736a2c5a7bc50ae3",
+  measurementId: "G-4V90X7CR3E"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+
 const defaultServices=[
 {name:"Home Cleaning",price:250,icon:"🏠",description:"Professional home cleaning service. Details can be confirmed during booking."},
 {name:"Bathroom Cleaning",price:250,icon:"🛁",description:"Bathroom cleaning service to help keep your bathroom fresh and clean."},
@@ -183,25 +198,46 @@ renderAds();
 document.getElementById("tickerText").textContent=ticker;
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
-document.getElementById("bookingForm").addEventListener("submit",function(e){
+document.getElementById("bookingForm").addEventListener("submit", async function(e){
 e.preventDefault();
-let orders=load("sm2_orders",[]);
-orders.push({
-id:"SM"+Date.now(),
-name:document.getElementById("customer").value.trim(),
-phone:document.getElementById("phone").value.trim(),
-service:document.getElementById("serviceChoice").value,
-date:document.getElementById("date").value,
-time:document.getElementById("time").value,
-address:document.getElementById("address").value.trim(),
-extra:document.getElementById("extra").value.trim(),
-status:"Pending",
-createdAt:new Date().toISOString()
-});
-localStorage.setItem("sm2_orders",JSON.stringify(orders));
-document.getElementById("bookingMessage").textContent="✅ Booking saved in this Preview! Open My Orders to view it.";
-document.getElementById("ordersPhone").value=document.getElementById("phone").value.trim();
-this.reset();
+const form = this;
+const submitButton = form.querySelector("button");
+const message = document.getElementById("bookingMessage");
+const booking = {
+  name: document.getElementById("customer").value.trim(),
+  phone: document.getElementById("phone").value.trim(),
+  service: document.getElementById("serviceChoice").value,
+  date: document.getElementById("date").value,
+  time: document.getElementById("time").value,
+  address: document.getElementById("address").value.trim(),
+  extra: document.getElementById("extra").value.trim(),
+  status: "Pending"
+};
+submitButton.disabled = true;
+submitButton.textContent = "Sending Booking...";
+message.textContent = "Submitting your booking securely...";
+try {
+  const bookingRef = await addDoc(collection(db, "bookings"), {
+    ...booking,
+    createdAt: serverTimestamp()
+  });
+  const orders = load("sm2_orders", []);
+  orders.push({
+    ...booking,
+    id: bookingRef.id,
+    createdAt: new Date().toISOString()
+  });
+  localStorage.setItem("sm2_orders", JSON.stringify(orders));
+  document.getElementById("ordersPhone").value = booking.phone;
+  message.textContent = "✅ Booking submitted successfully! ShebaMate will contact you.";
+  form.reset();
+} catch (error) {
+  console.error("Booking submission failed:", error);
+  message.textContent = "❌ Booking could not be submitted. Please check your internet connection and try again.";
+} finally {
+  submitButton.disabled = false;
+  submitButton.textContent = "Submit Booking";
+}
 });
 function showMyOrders(){
 let phone=document.getElementById("ordersPhone").value.trim();
@@ -219,6 +255,10 @@ let status=document.createElement("span");status.className="status";status.textC
 list.appendChild(card);
 });
 }
+window.chooseService = chooseService;
+window.support = support;
+window.goTo = goTo;
+window.showMyOrders = showMyOrders;
 </script>
 </body>
 </html>
