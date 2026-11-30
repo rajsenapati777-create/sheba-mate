@@ -1,590 +1,224 @@
-
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sheba Mate - Home Services</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShebaMate Premium</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{
- font-family:Arial,sans-serif;
- background:#f4f6fa;
- color:#222;
- padding-bottom:20px;
-}
-header{
- background:#172b4d;
- color:white;
- padding:20px 15px;
- text-align:center;
-}
-header h1{color:#ffd43b;font-size:29px}
-header p{margin-top:7px;font-size:14px}
-
-/* MAIN SLIDER */
-.slider{
- margin:15px;
- border-radius:14px;
- overflow:hidden;
- background:#172b4d;
- color:white;
- text-align:center;
- min-height:155px;
- display:flex;
- align-items:center;
- justify-content:center;
- padding:20px;
-}
-.slide{display:none}
-.slide.active{display:block}
-.slide h2{
- color:#ffd43b;
- font-size:24px;
- margin-bottom:10px;
-}
-.slide p{font-size:15px;line-height:1.6}
-
-/* CATEGORY */
-.section-title{
- text-align:center;
- margin:24px 10px 16px;
- color:#172b4d;
- font-size:23px;
-}
-.categories{
- display:grid;
- grid-template-columns:repeat(2,1fr);
- gap:13px;
- padding:0 13px;
-}
-.category{
- border:0;
- border-radius:13px;
- padding:17px 8px;
- text-align:center;
- cursor:pointer;
- min-height:125px;
- box-shadow:0 2px 9px #00000012;
-}
-.category .emoji{font-size:36px}
-.category h3{
- font-size:15px;
- margin:9px 0 5px;
- color:#222;
-}
-.category p{font-size:12px}
-.cat-home{background:#e8f3ff}
-.cat-festival{background:#fff0dc}
-.cat-clean{background:#e8f7ed}
-.cat-other{background:#f2eafe}
-.category.selected{
- outline:3px solid #168b4b;
-}
-
-/* RUNNING TEXT */
-.ticker{
- background:#ffd43b;
- color:#172b4d;
- padding:11px 0;
- margin-top:20px;
- overflow:hidden;
- white-space:nowrap;
- font-weight:bold;
-}
-.ticker span{
- display:inline-block;
- padding-left:100%;
- animation:move 18s linear infinite;
-}
-@keyframes move{
- from{transform:translateX(0)}
- to{transform:translateX(-100%)}
-}
-
-/* SERVICES */
-.services{
- display:grid;
- grid-template-columns:repeat(2,1fr);
- gap:13px;
- padding:0 13px;
-}
-.service{
- background:white;
- border-radius:13px;
- padding:17px 10px;
- text-align:center;
- box-shadow:0 2px 9px #00000012;
-}
-.service .emoji{font-size:36px}
-.service h3{font-size:15px;margin:10px 0}
-.price{
- color:#168b4b;
- font-weight:bold;
- font-size:19px;
- margin-bottom:12px;
-}
-.book{
- display:block;
- background:#168b4b;
- color:white;
- text-decoration:none;
- padding:10px 5px;
- border-radius:8px;
- font-weight:bold;
- font-size:14px;
- border:none;
- width:100%;
- cursor:pointer;
-}
-.empty{
- display:none;
- text-align:center;
- padding:25px 10px;
- color:#777;
- grid-column:1/-1;
-}
-
-/* BOOKING FORM */
-.booking{
- background:white;
- margin:22px 13px;
- padding:18px;
- border-radius:13px;
- box-shadow:0 2px 9px #00000012;
-}
-.booking h2{
- text-align:center;
- color:#172b4d;
- margin-bottom:17px;
-}
-.booking label{
- display:block;
- font-weight:bold;
- margin:12px 0 6px;
-}
-.booking input,.booking select,.booking textarea{
- width:100%;
- padding:12px;
- border:1px solid #ccc;
- border-radius:8px;
- font-size:15px;
- background:white;
-}
-.booking textarea{min-height:85px;resize:vertical}
-.submit{
- background:#168b4b;
- color:white;
- width:100%;
- padding:14px;
- border:0;
- border-radius:9px;
- font-size:17px;
- font-weight:bold;
- margin-top:18px;
- cursor:pointer;
-}
-
-/* BOTTOM BANNER */
-.sheba-banner{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:12px;
- background:#172b4d;
- color:white;
- padding:22px 16px;
- margin:25px 12px;
- border-radius:16px;
- overflow:hidden;
-}
-.sheba-banner-content{flex:1}
-.sheba-banner h2{
- color:#ffd54a;
- font-size:27px;
- margin-bottom:10px;
-}
-.sheba-banner h3{
- font-size:18px;
- line-height:1.5;
- margin-bottom:8px;
-}
-.sheba-banner p{
- font-size:13px;
- line-height:1.6;
-}
-.sheba-services{margin-top:10px}
-.sheba-worker{
- width:105px;
- flex-shrink:0;
-}
-.sheba-worker img{
- width:100%;
- height:135px;
- object-fit:cover;
- border-radius:12px;
-}
-.sheba-tagline{
- background:#ffd43b;
- color:#172b4d;
- text-align:center;
- font-weight:bold;
- padding:11px 7px;
- border-radius:9px;
- margin-top:15px;
- font-size:13px;
-}
-
-/* WHATSAPP SUPPORT */
-.support{
- position:fixed;
- right:15px;
- bottom:18px;
- z-index:1000;
- background:#168b4b;
- color:white;
- text-decoration:none;
- padding:13px 17px;
- border-radius:35px;
- font-weight:bold;
- font-size:14px;
- box-shadow:0 3px 12px #0004;
-}
-
-/* FOOTER */
-footer{
- background:#172b4d;
- color:white;
- text-align:center;
- padding:20px 10px;
- font-size:13px;
- line-height:1.8;
-}
-
-@media(max-width:360px){
- .sheba-worker{width:80px}
- .sheba-banner h3{font-size:16px}
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6ff;color:#172747;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#062d83,#0878ed);color:white;text-align:center;padding:17px;position:relative}
+header h1{margin:0;font-size:29px;letter-spacing:.5px}
+header small{letter-spacing:2px}
+main{max-width:1000px;margin:auto;padding:13px}
+h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
+.banner{height:190px;border-radius:18px;overflow:hidden;position:relative;background:linear-gradient(120deg,#dceaff,#fff);box-shadow:0 5px 15px #c8d5eb}
+.banner img{width:100%;height:100%;object-fit:cover}
+.bannerText{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:27px;font-weight:900;color:#0645a8;background:linear-gradient(90deg,#ffffffa8,#ffffff20)}
+.dots{text-align:center;padding:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:10px;background:#b7c5dd;margin:3px}
+.dot.active{width:22px;background:#0756ce}
+.ticker{background:#ffe600;color:#171717;padding:13px 0;overflow:hidden;white-space:nowrap;border-radius:9px;font-weight:900;margin:10px 0}
+.ticker span{display:inline-block;padding-left:100%;animation:move 18s linear infinite}
+@keyframes move{to{transform:translateX(-100%)}}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cat{background:white;text-align:center;padding:13px 4px;border-radius:15px;box-shadow:0 3px 10px #d4deef;font-weight:bold}
+.cat b{display:block;font-size:27px;margin-bottom:5px}
+.services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 12px #d0d9e9}
+.servicePic{height:125px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:53px}
+.servicePic img{width:100%;height:100%;object-fit:cover}
+.info{padding:11px}
+.info h3{font-size:16px;margin:0 0 7px}
+.description{font-size:13px;line-height:1.45;color:#52627c;min-height:38px;margin:0 0 10px}
+.price{background:#fff0a0;border-radius:20px;padding:7px 10px;font-weight:bold}
+.add{float:right;border:0;background:#0757ce;color:white;border-radius:50%;width:34px;height:34px;font-size:22px}
+.ad{margin-top:23px;border-radius:17px;overflow:hidden;background:linear-gradient(110deg,#ffdc00,#0753bd);color:white;text-align:center;font-size:22px;font-weight:900;min-height:115px;display:flex;align-items:center;justify-content:center}
+.ad img{width:100%;max-height:190px;object-fit:cover;display:block}
+.appAd{margin:20px 0;background:linear-gradient(120deg,#062d83,#0878ed);color:white;padding:22px 12px;border-radius:18px;text-align:center}
+.appAd img{width:100%;max-height:170px;object-fit:cover;border-radius:12px}
+.appAd h2{color:white;margin:7px}
+.booking,.orders{background:white;padding:16px;border-radius:17px;margin-top:20px;box-shadow:0 3px 12px #d0d9e9}
+input,textarea,select{width:100%;padding:12px;border:1px solid #cbd6e7;border-radius:10px;margin:6px 0 12px;font-size:15px}
+button{cursor:pointer}
+.primary{background:#0755c9;color:white;border:0;border-radius:10px;padding:13px;width:100%;font-weight:bold}
+.support{width:100%;background:#08a64b;color:white;padding:14px;border:0;border-radius:30px;margin:17px 0;font-weight:bold;font-size:16px}
+.nav{position:sticky;bottom:0;background:white;display:flex;justify-content:space-around;padding:12px 2px;box-shadow:0 -3px 12px #cbd5e6;z-index:4}
+.nav span{text-align:center;font-size:12px;color:#16458d;font-weight:bold;cursor:pointer}
+.orderCard{border:1px solid #d6dfed;border-radius:12px;padding:12px;margin:10px 0}
+.status{display:inline-block;background:#fff0a0;padding:5px 9px;border-radius:15px;font-size:12px;font-weight:bold;margin-top:7px}
+.note{font-size:12px;color:#68778e;line-height:1.45}
+@media(min-width:650px){.services{grid-template-columns:repeat(4,1fr)}.categories{grid-template-columns:repeat(6,1fr)}.banner{height:280px}}
 </style>
 </head>
-
 <body>
-
-<header>
- <h1>Sheba Mate</h1>
- <p>আপনার বাড়ির বিশ্বস্ত পরিষেবা সঙ্গী ❤️</p>
+<header id="logo">
+<h1>🏠 ShebaMate</h1>
+<small>YOUR HOME SERVICE PARTNER</small>
 </header>
-
-<!-- MAIN SLIDER -->
-<div class="slider">
-
- <div class="slide active">
-  <h2>Welcome to Sheba Mate</h2>
-  <p>আপনার বাড়ির প্রতিদিনের পরিষেবায় আমরা আছি আপনার পাশে।</p>
- </div>
-
- <div class="slide">
-  <h2>Professional Home Cleaning</h2>
-  <p>পরিষ্কার পরিচ্ছন্ন বাড়ির জন্য আজই বুক করুন।</p>
- </div>
-
- <div class="slide">
-  <h2>Book Your Service Today</h2>
-  <p>সহজ বুকিং। সরাসরি WhatsApp-এ যোগাযোগ।</p>
- </div>
-
-</div>
-
-<!-- CATEGORIES -->
-<h2 class="section-title">Our Categories</h2>
-
+<main>
+<div class="banner" id="topBanner"></div>
+<div class="dots" id="dots"></div>
+<div class="ticker"><span id="tickerText">✨ Welcome to ShebaMate | Book Your Home Service Today | Quality Service at Your Doorstep ✨</span></div>
+<h2>Our Categories</h2>
 <div class="categories">
-
- <button class="category cat-home"
- onclick="showCategory('home',this)">
-  <div class="emoji">🏠</div>
-  <h3>Home Service</h3>
-  <p>ক্লিক করে দেখুন →</p>
- </button>
-
- <button class="category cat-festival"
- onclick="showCategory('festival',this)">
-  <div class="emoji">🎉</div>
-  <h3>Festival Service</h3>
-  <p>ক্লিক করে দেখুন →</p>
- </button>
-
- <button class="category cat-clean"
- onclick="showCategory('cleaning',this)">
-  <div class="emoji">🧹</div>
-  <h3>Cleaning Service</h3>
-  <p>ক্লিক করে দেখুন →</p>
- </button>
-
- <button class="category cat-other"
- onclick="showCategory('other',this)">
-  <div class="emoji">🛠️</div>
-  <h3>Other Service</h3>
-  <p>ক্লিক করে দেখুন →</p>
- </button>
-
+<div class="cat"><b>🏠</b>Home</div>
+<div class="cat"><b>🎉</b>Festival</div>
+<div class="cat"><b>🧹</b>Cleaning</div>
+<div class="cat"><b>🎨</b>Painter</div>
+<div class="cat"><b>🚘</b>Vehicle</div>
+<div class="cat"><b>🌴</b>Other</div>
 </div>
-
-<!-- RUNNING TEXT: BETWEEN CATEGORY AND SERVICES -->
-<div class="ticker">
- <span>স্বাগতম Sheba Mate-এ • বাড়ির পরিষেবা এখন আরও সহজ • আজই আপনার পরিষেবা বুক করুন ❤️ •</span>
-</div>
-
-<!-- SERVICES -->
-<h2 class="section-title" id="serviceHeading">
- Our Services
-</h2>
-
-<div class="services" id="serviceList">
-
- <div class="service" data-category="home">
-  <div class="emoji">🏠</div>
-  <h3>Home Cleaning</h3>
-  <div class="price">₹250</div>
-  <button class="book" onclick="chooseService('Home Cleaning')">Book Now</button>
- </div>
-
- <div class="service" data-category="cleaning">
-  <div class="emoji">🚿</div>
-  <h3>Bathroom Cleaning</h3>
-  <div class="price">₹250</div>
-  <button class="book" onclick="chooseService('Bathroom Cleaning')">Book Now</button>
- </div>
-
- <div class="service" data-category="cleaning">
-  <div class="emoji">🍳</div>
-  <h3>Kitchen Cleaning</h3>
-  <div class="price">₹250</div>
-  <button class="book" onclick="chooseService('Kitchen Cleaning')">Book Now</button>
- </div>
-
- <div class="service" data-category="cleaning">
-  <div class="emoji">💧</div>
-  <h3>Water Tank Cleaning</h3>
-  <div class="price">₹250</div>
-  <button class="book" onclick="chooseService('Water Tank Cleaning')">Book Now</button>
- </div>
-
- <div class="service" data-category="other">
-  <div class="emoji">🎨</div>
-  <h3>Painter Service</h3>
-  <div class="price">₹599</div>
-  <button class="book" onclick="chooseService('Painter Service')">Book Now</button>
- </div>
-
- <div class="service" data-category="other">
-  <div class="emoji">🌴</div>
-  <h3>Coconut Climber</h3>
-  <div class="price">₹99</div>
-  <button class="book" onclick="chooseService('Coconut Climber')">Book Now</button>
- </div>
-
- <div class="service" data-category="festival">
-  <div class="emoji">🎉</div>
-  <h3>Festival Service</h3>
-  <div class="price">Price on Request</div>
-  <button class="book" onclick="chooseService('Festival Service')">Book Now</button>
- </div>
-
- <div class="empty" id="emptyMessage">
-  এই বিভাগে পরিষেবা শীঘ্রই যোগ করা হবে।
- </div>
-
-</div>
-
-<!-- BOOKING FORM -->
-<div class="booking" id="booking">
-
- <h2>Book Your Service</h2>
-
- <form onsubmit="sendBooking(event)">
-
-  <label>আপনার নাম</label>
-  <input type="text" id="customerName"
-  placeholder="আপনার নাম লিখুন" required>
-
-  <label>মোবাইল নম্বর</label>
-  <input type="tel" id="customerPhone"
-  placeholder="আপনার মোবাইল নম্বর"
-  pattern="[0-9]{10}" maxlength="10" required>
-
-  <label>পরিষেবা নির্বাচন করুন</label>
-  <select id="serviceName" required>
-   <option value="">পরিষেবা বেছে নিন</option>
-   <option value="Home Cleaning">Home Cleaning - ₹250</option>
-   <option value="Bathroom Cleaning">Bathroom Cleaning - ₹250</option>
-   <option value="Kitchen Cleaning">Kitchen Cleaning - ₹250</option>
-   <option value="Water Tank Cleaning">Water Tank Cleaning - ₹250</option>
-   <option value="Painter Service">Painter Service - ₹599</option>
-   <option value="Coconut Climber">Coconut Climber - ₹99</option>
-   <option value="Festival Service">Festival Service - Price on Request</option>
-  </select>
-
-  <label>সম্পূর্ণ ঠিকানা</label>
-  <textarea id="customerAddress"
-  placeholder="বাড়ির ঠিকানা, এলাকা, শহর ও পিনকোড লিখুন"
-  required></textarea>
-
-  <label>অতিরিক্ত তথ্য (যদি থাকে)</label>
-  <textarea id="extraInfo"
-  placeholder="আপনার প্রয়োজনীয় তথ্য লিখুন"></textarea>
-
-  <button type="submit" class="submit">
-   WhatsApp-এ অর্ডার করুন
-  </button>
-
- </form>
-</div>
-
-<!-- BOTTOM BANNER -->
-<section class="sheba-banner">
-
- <div class="sheba-banner-content">
-  <h2>Sheba Mate</h2>
-  <h3>আপনার বাড়ি, আমাদের দায়িত্ব ❤️</h3>
-  <p>বাড়ির পরিষেবায় বিশ্বস্ত সঙ্গী</p>
-
-  <p class="sheba-services">
-   পরিষ্কার-পরিচ্ছন্নতা • ঘরের কাজ • অন্যান্য পরিষেবা
-  </p>
-
-  <div class="sheba-tagline">
-   আপনার প্রয়োজনেই Sheba Mate
-  </div>
- </div>
-
- <div class="sheba-worker">
-  <img
-   src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400"
-   alt="Home cleaning service">
- </div>
-
+<h2>Our Services</h2>
+<div class="services" id="services"></div>
+<div class="ad" id="adBanner">📢 Special Offers – Book Your Service Today!</div>
+<button class="support" onclick="support()">🟢 WhatsApp Support</button>
+<section class="booking" id="booking">
+<h2>📅 Book Your Service</h2>
+<form id="bookingForm">
+<input id="customer" placeholder="Your Name" required>
+<input id="phone" type="tel" placeholder="Mobile Number" required>
+<select id="serviceChoice" required><option value="">Select Service</option></select>
+<input id="date" type="date" required>
+<input id="time" type="time" required>
+<textarea id="address" placeholder="Your Address" required></textarea>
+<textarea id="extra" placeholder="Additional Information"></textarea>
+<button class="primary">Submit Booking</button>
+</form>
+<p id="bookingMessage"></p>
 </section>
-
-<footer>
- <h3>Sheba Mate ❤️</h3>
- <p>আপনার বাড়ির বিশ্বস্ত পরিষেবা সঙ্গী</p>
- <p>© 2026 Sheba Mate. All Rights Reserved.</p>
-</footer>
-
-<!-- SEPARATE WHATSAPP SUPPORT -->
-<a class="support"
- href="https://wa.me/918910952519?text=Hello%20Sheba%20Mate%2C%20I%20need%20support."
- target="_blank" rel="noopener">
- 💬 WhatsApp Support
-</a>
+<section class="orders" id="myOrders">
+<h2>📋 My Orders</h2>
+<p>Enter the mobile number used when booking to view your orders on this Preview.</p>
+<input id="ordersPhone" type="tel" placeholder="Your booking mobile number">
+<button class="primary" onclick="showMyOrders()">View My Orders</button>
+<div id="myOrdersList"></div>
+<p class="note">Preview limitation: orders are stored only in this browser on this device. Secure cross-device order history requires Firebase login and database rules in the final app.</p>
+</section>
+<section class="appAd" id="appBanner">
+<h2>📱 ShebaMate App</h2>
+<p>Your Home, Our Care</p>
+<div>Trusted Home Services at Your Fingertips</div>
+</section>
+</main>
+<div class="nav">
+<span onclick="goTo('logo')">🏠<br>Home</span>
+<span onclick="goTo('services')">▦<br>Services</span>
+<span onclick="goTo('booking')">📅<br>Bookings</span>
+<span onclick="goTo('myOrders')">📋<br>My Orders</span>
+<span onclick="goTo('appBanner')">⚙️<br>More</span>
+</div>
 
 <script>
-
-// AUTOMATIC BANNER SLIDER
-let currentSlide=0;
-const slides=document.querySelectorAll('.slide');
-
-setInterval(function(){
- slides[currentSlide].classList.remove('active');
- currentSlide=(currentSlide+1)%slides.length;
- slides[currentSlide].classList.add('active');
-},3500);
-
-// CATEGORY FILTER
-function showCategory(category,button){
-
- const cards=document.querySelectorAll('.service');
- let count=0;
-
- cards.forEach(function(card){
-  if(card.dataset.category===category){
-   card.style.display='block';
-   count++;
-  }else{
-   card.style.display='none';
-  }
- });
-
- document.querySelectorAll('.category').forEach(function(item){
-  item.classList.remove('selected');
- });
-
- button.classList.add('selected');
-
- const names={
-  home:'Home Service',
-  festival:'Festival Service',
-  cleaning:'Cleaning Service',
-  other:'Other Service'
- };
-
- document.getElementById('serviceHeading').textContent=names[category];
-
- document.getElementById('emptyMessage').style.display=
- count===0?'block':'none';
-
- document.getElementById('serviceHeading').scrollIntoView({
-  behavior:'smooth',
-  block:'start'
- });
+const defaultServices=[
+{name:"Home Cleaning",price:250,icon:"🏠",description:"Professional home cleaning service. Details can be confirmed during booking."},
+{name:"Bathroom Cleaning",price:250,icon:"🛁",description:"Bathroom cleaning service to help keep your bathroom fresh and clean."},
+{name:"Kitchen Cleaning",price:250,icon:"🍽️",description:"Kitchen cleaning service for a cleaner cooking space."},
+{name:"Water Tank Cleaning",price:250,icon:"💧",description:"Water tank cleaning service. Tank size and work details can be confirmed."},
+{name:"Painter Service",price:599,icon:"🎨",description:"Painting service. Final work scope and price can be confirmed before service."},
+{name:"Coconut Climber",price:99,icon:"🌴",description:"Coconut tree climbing service. Availability depends on service location."},
+{name:"Bike Wash",price:100,icon:"🏍️",description:"Bike washing service."},
+{name:"Car Wash",price:200,icon:"🚘",description:"Car washing service."},
+{name:"Toilet Cleaning",price:250,icon:"🚽",description:"Toilet cleaning service for a cleaner and fresher space."}
+];
+function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch(e){return fallback}}
+let services=load("sm2_services",defaultServices);
+services=services.map(s=>({...s,description:s.description||"Service details will be confirmed during booking."}));
+let banners=load("sm2_banners",[
+{title:"Book Your Home Service Today!",image:""},
+{title:"Trusted Service • Affordable Price",image:""},
+{title:"Professional Service at Your Doorstep",image:""},
+{title:"Quality Service at Your Doorstep",image:""}
+]).slice(0,4);
+let adImage=localStorage.getItem("sm2_ad")||"";
+let appImage=localStorage.getItem("sm2_appad")||"";
+let supportNumber=localStorage.getItem("sm2_support")||"918910952519";
+let ticker=localStorage.getItem("sm2_ticker")||"✨ Welcome to ShebaMate | Book Your Home Service Today | Quality Service at Your Doorstep ✨";
+let current=0;
+function escapeHTML(s){
+return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
-// SELECT SERVICE
-function chooseService(name){
- document.getElementById('serviceName').value=name;
-
- document.getElementById('booking').scrollIntoView({
-  behavior:'smooth'
- });
+function renderBanners(){
+if(!banners.length)banners=[{title:"Welcome to ShebaMate",image:""}];
+banners=banners.slice(0,4);
+current=current%banners.length;
+let b=banners[current];
+document.getElementById("topBanner").innerHTML=b.image?
+`<img src="${b.image}" alt="Banner">`:
+`<div class="bannerText">${escapeHTML(b.title)}</div>`;
+document.getElementById("dots").innerHTML=banners.map((x,i)=>
+`<span class="dot ${i===current?'active':''}"></span>`).join("");
 }
-
-// WHATSAPP ORDER
-function sendBooking(event){
-
- event.preventDefault();
-
- const name=document.getElementById('customerName').value.trim();
- const phone=document.getElementById('customerPhone').value.trim();
- const service=document.getElementById('serviceName').value;
- const address=document.getElementById('customerAddress').value.trim();
- const extra=document.getElementById('extraInfo').value.trim();
-
- if(!name || !phone || !service || !address){
-  alert('সব প্রয়োজনীয় তথ্য পূরণ করুন।');
-  return;
- }
-
- const prices={
-  'Home Cleaning':'250',
-  'Bathroom Cleaning':'250',
-  'Kitchen Cleaning':'250',
-  'Water Tank Cleaning':'250',
-  'Painter Service':'599',
-  'Coconut Climber':'99',
-  'Festival Service':'Price on Request'
- };
-
- const message=
- 'New Booking - Sheba Mate\n\n'+
- 'Customer Name: '+name+'\n'+
- 'Mobile: '+phone+'\n'+
- 'Service: '+service+'\n'+
- 'Price: '+prices[service]+'\n'+
- 'Address: '+address+'\n'+
- 'Additional Information: '+extra+'\n\n'+
- 'Please confirm my booking.';
-
- const whatsappURL=
- 'https://wa.me/918910952519?text='+
- encodeURIComponent(message);
-
- window.open(whatsappURL,'_blank');
+function nextBanner(){current=(current+1)%banners.length;renderBanners()}
+setInterval(nextBanner,4000);
+renderBanners();
+function renderServices(){
+document.getElementById("services").innerHTML=services.map((s,i)=>`
+<div class="card">
+<div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
+<div class="info">
+<h3>${escapeHTML(s.name)}</h3>
+<p class="description">${escapeHTML(s.description)}</p>
+<span class="price">₹${Number(s.price)||0}</span>
+<button class="add" onclick="chooseService(${i})">+</button>
+</div></div>`).join("");
+document.getElementById("serviceChoice").innerHTML=
+'<option value="">Select Service</option>'+services.map(s=>
+`<option value="${escapeHTML(s.name)} - ₹${Number(s.price)||0}">${escapeHTML(s.name)} - ₹${Number(s.price)||0}</option>`).join("");
 }
-
+renderServices();
+function chooseService(i){
+document.getElementById("serviceChoice").value=services[i].name+" - ₹"+services[i].price;
+document.getElementById("booking").scrollIntoView({behavior:"smooth"});
+}
+function renderAds(){
+document.getElementById("adBanner").innerHTML=adImage?
+`<img src="${adImage}" alt="Advertisement">`:
+"📢 Special Offers – Book Your Service Today!";
+document.getElementById("appBanner").innerHTML=
+(appImage?`<img src="${appImage}" alt="App promotion">`:"")+
+"<h2>📱 ShebaMate App</h2><p>Your Home, Our Care</p><div>Trusted Home Services at Your Fingertips</div>";
+}
+renderAds();
+document.getElementById("tickerText").textContent=ticker;
+function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
+function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
+document.getElementById("bookingForm").addEventListener("submit",function(e){
+e.preventDefault();
+let orders=load("sm2_orders",[]);
+orders.push({
+id:"SM"+Date.now(),
+name:document.getElementById("customer").value.trim(),
+phone:document.getElementById("phone").value.trim(),
+service:document.getElementById("serviceChoice").value,
+date:document.getElementById("date").value,
+time:document.getElementById("time").value,
+address:document.getElementById("address").value.trim(),
+extra:document.getElementById("extra").value.trim(),
+status:"Pending",
+createdAt:new Date().toISOString()
+});
+localStorage.setItem("sm2_orders",JSON.stringify(orders));
+document.getElementById("bookingMessage").textContent="✅ Booking saved in this Preview! Open My Orders to view it.";
+document.getElementById("ordersPhone").value=document.getElementById("phone").value.trim();
+this.reset();
+});
+function showMyOrders(){
+let phone=document.getElementById("ordersPhone").value.trim();
+let list=document.getElementById("myOrdersList");
+list.innerHTML="";
+if(!phone){list.textContent="Please enter your booking mobile number.";return}
+let orders=load("sm2_orders",[]).filter(o=>String(o.phone).trim()===phone);
+if(!orders.length){list.textContent="No orders found for this mobile number.";return}
+orders.slice().reverse().forEach(o=>{
+let card=document.createElement("div");card.className="orderCard";
+let title=document.createElement("b");title.textContent=o.service;card.appendChild(title);
+let details=document.createElement("p");details.textContent="Order: "+o.id+" | Date: "+o.date+" | Time: "+o.time;card.appendChild(details);
+let address=document.createElement("p");address.textContent="Address: "+o.address;card.appendChild(address);
+let status=document.createElement("span");status.className="status";status.textContent="Status: "+(o.status||"Pending");card.appendChild(status);
+list.appendChild(card);
+});
+}
 </script>
-
 </body>
- </html>
- 
+</html>
