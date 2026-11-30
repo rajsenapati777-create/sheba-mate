@@ -83,11 +83,8 @@ small{color:#68758b}
 </section>
 <section id="bookings">
 <h3>Bookings & Orders</h3>
-<div class="item">Customer name · Mobile · Service · Options · Price</div>
-<div class="item">Booking date & time · Service area · Full address</div>
-<label>Update Booking Status</label>
-<select><option>Pending</option><option>Accepted</option><option>In Progress</option><option>Completed</option><option>Cancelled</option></select>
-<button type="button">Update Status</button>
+<p id="bookingLoadMessage"><small>Connecting to live bookings...</small></p>
+<div id="bookingList"></div>
 </section>
 <section id="locations">
 <h3>Service Location Management</h3>
@@ -130,6 +127,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+  getFirestore, collection, query, orderBy, onSnapshot,
+  doc, updateDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
@@ -145,6 +146,8 @@ const ADMIN_EMAIL = "rajsenapati777@gmail.com";
 const ADMIN_UID = "RBoq3WhdjaUkkOiXu5AaRhHLIU33";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
+let stopBookingsListener = null;
 const loginScreen = document.getElementById("loginScreen");
 const adminApp = document.getElementById("adminApp");
 const loginMessage = document.getElementById("loginMessage");
@@ -158,7 +161,97 @@ function showAdmin(user) {
   if (user && !authorised) signOut(auth);
 }
 
-onAuthStateChanged(auth, showAdmin);
+function startBookingsListener() {
+  if (stopBookingsListener) stopBookingsListener();
+  const bookingsQuery = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
+  stopBookingsListener = onSnapshot(bookingsQuery, (snapshot) => {
+    const list = document.getElementById("bookingList");
+    const message = document.getElementById("bookingLoadMessage");
+    list.innerHTML = "";
+    message.textContent = snapshot.empty ? "No bookings received yet." : snapshot.size + " booking(s) found.";
+    const stats = document.querySelectorAll("#dashboard .stat b");
+    if (stats[0]) stats[0].textContent = snapshot.size;
+    if (stats[2]) stats[2].textContent = snapshot.docs.filter(d => d.data().status === "Pending").length;
+
+    snapshot.forEach((bookingDoc) => {
+      const data = bookingDoc.data();
+      const card = document.createElement("div");
+      card.className = "item";
+
+      const title = document.createElement("strong");
+      title.textContent = data.name || "Customer";
+      card.appendChild(title);
+
+      const details = document.createElement("p");
+      details.textContent = "Mobile: " + (data.phone || "—") +
+        " | Service: " + (data.service || "—") +
+        " | Date: " + (data.date || "—") + " | Time: " + (data.time || "—");
+      card.appendChild(details);
+
+      const address = document.createElement("p");
+      address.textContent = "Address: " + (data.address || "—");
+      card.appendChild(address);
+
+      if (data.extra) {
+        const extra = document.createElement("p");
+        extra.textContent = "Additional info: " + data.extra;
+        card.appendChild(extra);
+      }
+
+      const statusLabel = document.createElement("label");
+      statusLabel.textContent = "Booking Status";
+      card.appendChild(statusLabel);
+
+      const statusSelect = document.createElement("select");
+      ["Pending", "Accepted", "In Progress", "Completed", "Cancelled"].forEach((status) => {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        statusSelect.appendChild(option);
+      });
+      statusSelect.value = data.status || "Pending";
+      card.appendChild(statusSelect);
+
+      const updateButton = document.createElement("button");
+      updateButton.type = "button";
+      updateButton.textContent = "Save Status";
+      updateButton.addEventListener("click", async () => {
+        updateButton.disabled = true;
+        updateButton.textContent = "Saving...";
+        try {
+          await updateDoc(doc(db, "bookings", bookingDoc.id), {
+            status: statusSelect.value,
+            updatedAt: serverTimestamp()
+          });
+          updateButton.textContent = "Saved";
+        } catch (error) {
+          console.error("Status update failed:", error);
+          updateButton.textContent = "Failed - Retry";
+        } finally {
+          updateButton.disabled = false;
+        }
+      });
+      card.appendChild(updateButton);
+      list.appendChild(card);
+    });
+  }, (error) => {
+    console.error("Bookings listener failed:", error);
+    document.getElementById("bookingLoadMessage").textContent =
+      "Could not load bookings. Check Firestore Rules and connection.";
+  });
+}
+
+onAuthStateChanged(auth, (user) => {
+  showAdmin(user);
+  const authorised = user && user.uid === ADMIN_UID &&
+    user.email && user.email.toLowerCase() === ADMIN_EMAIL;
+  if (authorised) {
+    startBookingsListener();
+  } else if (stopBookingsListener) {
+    stopBookingsListener();
+    stopBookingsListener = null;
+  }
+});
 
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
