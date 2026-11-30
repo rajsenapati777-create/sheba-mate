@@ -37,7 +37,7 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      allow create: if request.auth == null && validBooking();
+      allow create: if validBooking() && (request.auth == null || isAdmin());
       allow read, delete: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data)
