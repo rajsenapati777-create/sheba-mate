@@ -17,6 +17,21 @@ function setupShebaMate() {
     if (sh.getLastRow() === 0) sh.appendRow(TAB_HEADERS[name]);
     sh.setFrozenRows(1);
   });
+  const serviceSheet = ss.getSheetByName('Services');
+  if (serviceSheet.getLastRow() === 1) {
+    const defaults = [
+      ['home-cleaning','Home Cleaning','',250,'job',true,1],
+      ['bathroom-cleaning','Bathroom Cleaning','',250,'job',true,2],
+      ['kitchen-cleaning','Kitchen Cleaning','',250,'job',true,3],
+      ['water-tank-cleaning','Water Tank Cleaning','',250,'job',true,4],
+      ['painter','Painter','',599,'job',true,5],
+      ['coconut-climber','Coconut Climber','',99,'job',true,6],
+      ['bike-wash','Bike Wash','',100,'job',true,7],
+      ['car-wash','Car Wash','',200,'job',true,8],
+      ['toilet-cleaning','Toilet Cleaning','',250,'job',true,9]
+    ];
+    serviceSheet.getRange(2,1,defaults.length,7).setValues(defaults);
+  }
   const b = ss.getSheetByName('Banners');
   if (b.getLastRow() === 1) {
     const rows = [];
