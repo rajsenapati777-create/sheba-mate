@@ -232,6 +232,19 @@ document.getElementById("appBanner").innerHTML=
 "<h2>📱 <span class=\"brandSheba\">Sheba</span><span class=\"brandMate\">Mate</span> App</h2><p>Your Home, Our Care</p><div>Trusted Home Services at Your Fingertips</div>";
 }
 renderAds();
+window.addEventListener("shebamate-banners-updated", event => {
+ const data = event.detail || {};
+ if (Array.isArray(data.top)) {
+  banners = Array.from({length:4}, (_, i) => data.top[i] || {title:"ShebaMate", image:""});
+  current = 0;
+  renderBanners();
+ }
+ if (typeof data.bottom === "string") {
+  adImage = data.bottom;
+  renderAds();
+ }
+});
+
 document.getElementById("tickerText").textContent=ticker;
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
@@ -271,6 +284,32 @@ let status=document.createElement("span");status.className="status";status.textC
 list.appendChild(card);
 });
 }
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
+  authDomain: "shebamate.firebaseapp.com",
+  projectId: "shebamate",
+  storageBucket: "shebamate.firebasestorage.app",
+  messagingSenderId: "595277610970",
+  appId: "1:595277610970:web:832ed9736a2c5a7bc50ae3",
+  measurementId: "G-4V90X7CR3E"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+onSnapshot(doc(db, "siteConfig", "banners"), snapshot => {
+  if (!snapshot.exists()) return;
+  const data = snapshot.data();
+  const top = Array.from({length: 4}, (_, i) => ({
+    title: "ShebaMate",
+    image: typeof data.top?.[i] === "string" ? data.top[i] : ""
+  }));
+  window.dispatchEvent(new CustomEvent("shebamate-banners-updated", {
+    detail: {top, bottom: typeof data.bottom === "string" ? data.bottom : ""}
+  }));
+}, error => console.error("ShebaMate banner sync error:", error));
 </script>
 </body>
 </html>
