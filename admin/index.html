@@ -98,14 +98,16 @@ small{color:#68758b}
 </section>
 <section id="banners">
 <h3>Banner Management</h3>
-<p>Top rotating banners — 4 images</p>
-<div class="item">Banner 1 <input type="file" accept="image/*"></div>
-<div class="item">Banner 2 <input type="file" accept="image/*"></div>
-<div class="item">Banner 3 <input type="file" accept="image/*"></div>
-<div class="item">Banner 4 <input type="file" accept="image/*"></div>
-<p>Bottom Banner</p>
-<input type="file" accept="image/*">
-<small>Images will be uploaded directly from your phone gallery.</small>
+<p>Top rotating banners — exactly 4 images</p>
+<div class="item">Banner 1 <input id="topBanner1" type="file" accept="image/*"></div>
+<div class="item">Banner 2 <input id="topBanner2" type="file" accept="image/*"></div>
+<div class="item">Banner 3 <input id="topBanner3" type="file" accept="image/*"></div>
+<div class="item">Banner 4 <input id="topBanner4" type="file" accept="image/*"></div>
+<p>Separate Bottom Banner</p>
+<input id="bottomBanner" type="file" accept="image/*">
+<button id="saveBanners" type="button">Upload & Save Banners</button>
+<p id="bannerStatus" role="status" aria-live="polite"></p>
+<small>Select the images from your phone, then tap Upload & Save. Unselected slots keep their saved images.</small>
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
@@ -130,6 +132,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
@@ -145,6 +149,8 @@ const ADMIN_EMAIL = "rajsenapati777@gmail.com";
 const ADMIN_UID = "RBoq3WhdjaUkkOiXu5AaRhHLIU33";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
 const loginScreen = document.getElementById("loginScreen");
 const adminApp = document.getElementById("adminApp");
 const loginMessage = document.getElementById("loginMessage");
@@ -187,6 +193,66 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
   await signOut(auth);
+});
+
+const bannerConfigRef = doc(db, "siteConfig", "banners");
+let currentBannerConfig = { top: ["", "", "", ""], bottom: "" };
+
+async function loadBannerConfig() {
+  const status = document.getElementById("bannerStatus");
+  try {
+    const snap = await getDoc(bannerConfigRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      currentBannerConfig = {
+        top: Array.from({length: 4}, (_, i) => data.top?.[i] || ""),
+        bottom: data.bottom || ""
+      };
+    }
+    status.textContent = "Saved banner settings loaded.";
+  } catch (error) {
+    status.textContent = "Could not load saved banners. Check Firestore access: " + (error.message || error);
+  }
+}
+
+document.getElementById("saveBanners").addEventListener("click", async () => {
+  const button = document.getElementById("saveBanners");
+  const status = document.getElementById("bannerStatus");
+  button.disabled = true;
+  status.textContent = "Uploading images…";
+  try {
+    const next = { top: [...currentBannerConfig.top], bottom: currentBannerConfig.bottom };
+    for (let i = 0; i < 4; i++) {
+      const file = document.getElementById("topBanner" + (i + 1)).files[0];
+      if (!file) continue;
+      if (!file.type.startsWith("image/")) throw new Error("Banner " + (i + 1) + " must be an image.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Each image must be 5 MB or smaller.");
+      const imageRef = ref(storage, "banners/top-" + (i + 1) + "-" + Date.now());
+      await uploadBytes(imageRef, file, {contentType: file.type});
+      next.top[i] = await getDownloadURL(imageRef);
+    }
+    const bottomFile = document.getElementById("bottomBanner").files[0];
+    if (bottomFile) {
+      if (!bottomFile.type.startsWith("image/")) throw new Error("Bottom Banner must be an image.");
+      if (bottomFile.size > 5 * 1024 * 1024) throw new Error("Bottom Banner must be 5 MB or smaller.");
+      const bottomRef = ref(storage, "banners/bottom-" + Date.now());
+      await uploadBytes(bottomRef, bottomFile, {contentType: bottomFile.type});
+      next.bottom = await getDownloadURL(bottomRef);
+    }
+    await setDoc(bannerConfigRef, {...next, updatedAt: serverTimestamp()});
+    currentBannerConfig = next;
+    for (let i = 1; i <= 4; i++) document.getElementById("topBanner" + i).value = "";
+    document.getElementById("bottomBanner").value = "";
+    status.textContent = "Banner images saved. Customer App will update automatically.";
+  } catch (error) {
+    status.textContent = "Save failed: " + (error.message || error) + ". Firebase Storage/Firestore rules may need setup.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  if (user && user.uid === ADMIN_UID && user.email?.toLowerCase() === ADMIN_EMAIL) loadBannerConfig();
 });
 </script>
 </body>
