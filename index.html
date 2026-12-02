@@ -193,12 +193,8 @@ function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fa
 let services=load("sm2_services",defaultServices);
 services=services.map(s=>({...s,description:s.description||"Service details will be confirmed during booking."}));
 let banners=load("sm2_banners",[
-{title:"Book Your Home Service Today!",image:""},
-{title:"Trusted Service • Affordable Price",image:""},
-{title:"Professional Service at Your Doorstep",image:""},
-{title:"Quality Service at Your Doorstep",image:""},
-{title:"Book Trusted Home Services",image:""}
-]).slice(0,5);
+{title:"Book Your Home Service Today!",image:""}
+]).slice(0,1);
 let adImage=localStorage.getItem("sm2_ad")||"";
 let appImage=localStorage.getItem("sm2_appad")||"";
 let supportNumber=localStorage.getItem("sm2_support")||"918910952519";
@@ -209,7 +205,7 @@ return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 }
 function renderBanners(){
 if(!banners.length)banners=[{title:"Welcome to ShebaMate",image:""}];
-banners=banners.slice(0,5);
+banners=banners.slice(0,1);
 current=current%banners.length;
 let b=banners[current];
 document.getElementById("topBanner").innerHTML=b.image?
@@ -311,9 +307,10 @@ window.chooseService=chooseService;
 window.support=support;
 window.goTo=goTo;
 window.showMyOrders=showMyOrders;
-window.applyFirestoreServices=function(rows){if(rows.length){services=rows.filter(x=>x.enabled!==false).map(x=>({...x,icon:x.icon||"🧹",description:x.description||"",image:x.imageUrl||x.image||""}));renderServices()}};
-window.applyFirestoreBanners=function(rows){const top=rows.filter(x=>x.enabled!==false&&x.slot!=="bottom").sort((a,b)=>Number(a.slot)-Number(b.slot));if(top.length){banners=top.slice(0,5).map(x=>({title:x.title||"ShebaMate",image:x.imageUrl||x.image||""}));current=0;renderBanners()}const bottom=rows.find(x=>x.enabled!==false&&x.slot==="bottom");if(bottom){const el=document.getElementById("adBanner");el.innerHTML=bottom.imageUrl?`<img src="${escapeHTML(bottom.imageUrl)}" alt="Offer banner">`:escapeHTML(bottom.title||"Special Offers – Book Your Service Today!")}};
+window.applyFirestoreServices=function(rows){services=rows.filter(x=>x.enabled!==false).map(x=>({...x,icon:x.icon||"🧹",description:x.description||"",image:x.imageUrl||x.image||""}));renderServices()};
+window.applyFirestoreBanners=function(rows){const top=rows.find(x=>x.enabled!==false&&x.slot!=="bottom");banners=top?[{title:top.title||"ShebaMate",image:top.imageUrl||top.image||""}]:[{title:"Book Your Home Service Today!",image:""}];current=0;renderBanners();const bottom=rows.find(x=>x.enabled!==false&&x.slot==="bottom");if(bottom){const el=document.getElementById("adBanner");el.innerHTML=bottom.imageUrl?`<img src="${escapeHTML(bottom.imageUrl)}" alt="Offer banner">`:escapeHTML(bottom.title||"Special Offers – Book Your Service Today!")}};
 window.applyFirestoreLocations=function(rows){const select=document.getElementById("serviceArea"),active=rows.filter(x=>x.enabled!==false);select.innerHTML=`<option value="">Select Service Area (if available)</option>`+active.map(x=>`<option value="${escapeHTML(x.name)}">${escapeHTML(x.name)}</option>`).join("");select.required=active.length>0;};
+window.applyFirestoreSettings=function(data){if(data&&data.supportNumber){supportNumber=data.supportNumber;}};
 </script>
 <script type="module">
 import{initializeApp,getApps,getApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -323,6 +320,8 @@ const app=getApps().length?getApp():initializeApp(config),db=getFirestore(app);
 onSnapshot(collection(db,"services"),s=>window.applyFirestoreServices(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn("Services sync:",e.code));
 onSnapshot(collection(db,"banners"),s=>window.applyFirestoreBanners(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn("Banners sync:",e.code));
 onSnapshot(collection(db,"locations"),s=>window.applyFirestoreLocations(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn("Locations sync:",e.code));
+import{doc}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+onSnapshot(doc(db,"settings","public"),s=>window.applyFirestoreSettings(s.exists()?s.data():null),e=>console.warn("Settings sync:",e.code));
 </script>
 </body>
 </html>
