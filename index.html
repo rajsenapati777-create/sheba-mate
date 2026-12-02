@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6ff;color:#172747;font-family:Arial,sans-serif}
 header{background:linear-gradient(120deg,#062d83,#0878ed);color:white;text-align:center;padding:17px;position:relative}
-header h1{margin:0;font-size:29px;letter-spacing:.5px}
+header h1{margin:0;font-size:29px;letter-spacing:.5px}.brandSheba{color:#ffffff}.brandMate{color:#ffb347}
 header small{letter-spacing:2px}
 main{max-width:1000px;margin:auto;padding:13px}
 h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
@@ -55,10 +55,10 @@ button{cursor:pointer}
 .welcomeGlow.two{width:220px;height:220px;top:auto;right:auto;bottom:-90px;left:-60px;background:#e9a92b30;animation-delay:1s}
 .welcomeContent{position:relative;z-index:1;width:min(100%,430px);animation:welcomeRise .9s ease both}
 .welcomeMark{width:104px;height:104px;margin:0 auto 22px;border:1px solid #ffffff75;border-radius:30px;background:linear-gradient(145deg,#ffffff35,#ffffff12);box-shadow:0 16px 45px #00133f66;display:grid;place-items:center;font-size:55px;animation:welcomePulse 2.8s ease-in-out infinite}
-.welcomeName{font-size:clamp(37px,10vw,49px);font-weight:900;letter-spacing:.4px;margin:0;text-shadow:0 5px 20px #00133f66}
+.welcomeName{font-size:clamp(37px,10vw,49px);font-weight:900;letter-spacing:.4px;margin:0;text-shadow:0 2px 10px #173b7020}.welcomeName .brandSheba{color:#123f91}.welcomeName .brandMate{color:#f07822}
 .welcomeTag{font-size:12px;letter-spacing:3px;font-weight:700;color:#8b6a19;margin:9px 0 25px}
 .welcomeLine{font-size:17px;line-height:1.6;color:#5f542f;margin:0 auto 30px;max-width:330px}
-#welcomeStart{border:0;border-radius:30px;padding:15px 34px;min-width:190px;background:linear-gradient(100deg,#ffe16b,#ffbd38);color:#15356f;font-size:16px;font-weight:900;box-shadow:0 9px 25px #00133f55;cursor:pointer;transition:transform .2s ease}
+#welcomeStart{border:0;border-radius:30px;padding:15px 34px;min-width:190px;background:linear-gradient(100deg,#0754bd,#087ee8);color:#ffffff;font-size:16px;font-weight:900;box-shadow:0 9px 25px #0754bd40;cursor:pointer;transition:transform .2s ease}
 #welcomeStart:active{transform:scale(.96)}
 .welcomeFoot{font-size:11px;color:#8b6a19;margin-top:22px;letter-spacing:1px}
 @keyframes welcomeRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
@@ -72,7 +72,7 @@ button{cursor:pointer}
 <div class="welcomeGlow"></div><div class="welcomeGlow two"></div>
 <div class="welcomeContent">
 <div class="welcomeMark" aria-hidden="true">🏠</div>
-<h1 class="welcomeName">ShebaMate</h1>
+<h1 class="welcomeName"><span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></h1>
 <div class="welcomeTag">YOUR HOME SERVICE PARTNER</div>
 <p class="welcomeLine">Your home deserves the best care.<br>Trusted services, right at your doorstep.</p>
 <button id="welcomeStart" type="button">Get Started&nbsp; →</button>
@@ -80,7 +80,7 @@ button{cursor:pointer}
 </div>
 </div>
 <header id="logo">
-<h1>🏠 ShebaMate</h1>
+<h1>🏠 <span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></h1>
 <small>YOUR HOME SERVICE PARTNER</small>
 </header>
 <main>
@@ -217,7 +217,7 @@ document.getElementById("adBanner").innerHTML=adImage?
 "📢 Special Offers – Book Your Service Today!";
 document.getElementById("appBanner").innerHTML=
 (appImage?`<img src="${appImage}" alt="App promotion">`:"")+
-"<h2>📱 ShebaMate App</h2><p>Your Home, Our Care</p><div>Trusted Home Services at Your Fingertips</div>";
+"<h2>📱 <span class=\"brandSheba\">Sheba</span><span class=\"brandMate\">Mate</span> App</h2><p>Your Home, Our Care</p><div>Trusted Home Services at Your Fingertips</div>";
 }
 renderAds();
 document.getElementById("tickerText").textContent=ticker;
