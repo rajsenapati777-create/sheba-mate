@@ -68,16 +68,16 @@ small{color:#68758b}
 <div class="stat">Pending Orders<b>—</b></div>
 <div class="stat">Service Areas<b>—</b></div>
 </div>
-<p><small>Live database connection will be added in the next stage.</small></p>
+<p><small>Connecting to Firestore…</small></p>
 </section>
 <section id="services">
 <h3>Services & Pricing</h3>
-<label>Service Category</label><input placeholder="e.g. Home Cleaning">
-<label>Service Name</label><input placeholder="Enter service name">
-<label>Description</label><textarea placeholder="Description visible to customers"></textarea>
-<label>Price (₹)</label><input type="number" placeholder="Enter price">
+<label>Service Category</label><input id="serviceCategory" placeholder="e.g. Cleaning">
+<label>Service Name</label><input id="serviceName" placeholder="Enter service name" required>
+<label>Description</label><textarea id="serviceDescription" placeholder="Description visible to customers"></textarea>
+<label>Price (₹)</label><input id="servicePrice" type="number" min="0" placeholder="Enter price" required>
 <label>Pricing Type</label>
-<select><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
+<select id="servicePricingType"><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
 <button type="button">Add Service</button>
 <div class="item">Service management: Add · Edit · Enable/Disable · Remove</div>
 </section>
@@ -123,164 +123,43 @@ small{color:#68758b}
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import {
-  getFirestore, collection, query, orderBy, onSnapshot,
-  doc, updateDoc, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
-  authDomain: "shebamate.firebaseapp.com",
-  projectId: "shebamate",
-  storageBucket: "shebamate.firebasestorage.app",
-  messagingSenderId: "595277610970",
-  appId: "1:595277610970:web:832ed9736a2c5a7bc50ae3",
-  measurementId: "G-4V90X7CR3E"
-};
-
-const ADMIN_EMAIL = "rajsenapati777@gmail.com";
-const ADMIN_UID = "RBoq3WhdjaUkkOiXu5AaRhHLIU33";
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-let stopBookingsListener = null;
-const loginScreen = document.getElementById("loginScreen");
-const adminApp = document.getElementById("adminApp");
-const loginMessage = document.getElementById("loginMessage");
-const loginButton = document.getElementById("loginButton");
-
-function showAdmin(user) {
-  const authorised = user && user.uid === ADMIN_UID &&
-    user.email && user.email.toLowerCase() === ADMIN_EMAIL;
-  loginScreen.hidden = !!authorised;
-  adminApp.hidden = !authorised;
-  if (user && !authorised) signOut(auth);
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import{getFirestore,collection,query,orderBy,onSnapshot,doc,getDoc,addDoc,setDoc,deleteDoc,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const config={apiKey:"AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",authDomain:"shebamate.firebaseapp.com",projectId:"shebamate",storageBucket:"shebamate.firebasestorage.app",messagingSenderId:"595277610970",appId:"1:595277610970:web:832ed9736a2c5a7bc50ae3",measurementId:"G-4V90X7CR3E"};
+const ADMIN_EMAIL="rajsenapati777@gmail.com",ADMIN_UID="RBoq3WhdjaUkkOiXu5AaRhHLIU33",app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let stops=[],editService=null,editLocation=null;
+function stop(){stops.forEach(f=>f());stops=[]}
+function status(id,t){$(id).textContent=t}
+function clearService(){editService=null;["serviceCategory","serviceName","serviceDescription","servicePrice"].forEach(id=>$(id).value="");$("servicePricingType").value="Fixed Price";$("saveService").textContent="Add Service"}
+function clearLocation(){editLocation=null;$("locationName").value="";$("saveLocation").textContent="Add Area"}
+function renderBanners(rows){const slots=[0,1,2,3,4,"bottom"];$("bannerEditors").innerHTML=slots.map(slot=>{const b=rows.find(x=>String(x.slot)===String(slot));return '<div class="item"><b>'+(slot==="bottom"?"Bottom banner":"Top banner "+(slot+1))+'</b><label>Text</label><input id="bt-'+slot+'" value="'+esc(b?.title||"")+'" placeholder="Banner text"><label>Image URL (optional HTTPS)</label><input id="bi-'+slot+'" value="'+esc(b?.imageUrl||"")+'" placeholder="https://..."><button data-banner="'+slot+'">Save</button></div>'}).join("")}
+function start(){
+stop();
+stops.push(onSnapshot(collection(db,"services"),snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("serviceList").innerHTML=rows.length?rows.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> · ₹'+esc(x.price)+' · '+esc(x.pricingType||"Fixed Price")+' · '+(x.enabled===false?"Disabled":"Enabled")+'<br>'+esc(x.description)+'<br><button data-es="'+x.id+'">Edit</button> <button data-ts="'+x.id+'">'+(x.enabled===false?"Enable":"Disable")+'</button> <button data-ds="'+x.id+'">Remove</button></div>').join(""):"No services saved yet.";document.querySelectorAll("#dashboard .stat b")[1].textContent=rows.filter(x=>x.enabled!==false).length},err=>status("serviceMessage","Could not read services: "+err.code)));
+stops.push(onSnapshot(collection(db,"locations"),snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("locationList").innerHTML=rows.length?rows.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> · '+(x.enabled===false?"Disabled":"Enabled")+'<br><button data-el="'+x.id+'">Edit</button> <button data-tl="'+x.id+'">'+(x.enabled===false?"Enable":"Disable")+'</button> <button data-dl="'+x.id+'">Remove</button></div>').join(""):"No service areas saved yet.";document.querySelectorAll("#dashboard .stat b")[3].textContent=rows.filter(x=>x.enabled!==false).length},err=>status("locationMessage","Could not read locations: "+err.code)));
+stops.push(onSnapshot(collection(db,"banners"),snap=>renderBanners(snap.docs.map(d=>({id:d.id,...d.data()}))),err=>status("bannerMessage","Could not read banners: "+err.code)));
+stops.push(onSnapshot(query(collection(db,"bookings"),orderBy("createdAt","desc")),snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("bookingLoadMessage").textContent=rows.length?rows.length+" booking(s)":"No bookings received yet.";$("bookingList").innerHTML=rows.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<p>'+esc(x.service)+' · '+esc(x.date)+' '+esc(x.time)+'</p><p>'+esc(x.address)+'</p><label>Status</label><select data-bs="'+x.id+'">'+["Pending","Accepted","In Progress","Completed","Cancelled"].map(v=>'<option '+(x.status===v?"selected":"")+'>'+v+'</option>').join("")+'</select> <button data-saveb="'+x.id+'">Save Status</button></div>').join("");const stats=document.querySelectorAll("#dashboard .stat b");stats[0].textContent=rows.length;stats[2].textContent=rows.filter(x=>x.status==="Pending").length},err=>status("bookingLoadMessage","Booking load error: "+err.code)));
+$("connectionMessage")?.replaceChildren(document.createTextNode("Firestore listeners connected."));
 }
-
-function startBookingsListener() {
-  if (stopBookingsListener) stopBookingsListener();
-  const bookingsQuery = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
-  stopBookingsListener = onSnapshot(bookingsQuery, (snapshot) => {
-    const list = document.getElementById("bookingList");
-    const message = document.getElementById("bookingLoadMessage");
-    list.innerHTML = "";
-    message.textContent = snapshot.empty ? "No bookings received yet." : snapshot.size + " booking(s) found.";
-    const stats = document.querySelectorAll("#dashboard .stat b");
-    if (stats[0]) stats[0].textContent = snapshot.size;
-    if (stats[2]) stats[2].textContent = snapshot.docs.filter(d => d.data().status === "Pending").length;
-
-    snapshot.forEach((bookingDoc) => {
-      const data = bookingDoc.data();
-      const card = document.createElement("div");
-      card.className = "item";
-
-      const title = document.createElement("strong");
-      title.textContent = data.name || "Customer";
-      card.appendChild(title);
-
-      const details = document.createElement("p");
-      details.textContent = "Mobile: " + (data.phone || "—") +
-        " | Service: " + (data.service || "—") +
-        " | Date: " + (data.date || "—") + " | Time: " + (data.time || "—");
-      card.appendChild(details);
-
-      const address = document.createElement("p");
-      address.textContent = "Address: " + (data.address || "—");
-      card.appendChild(address);
-
-      if (data.extra) {
-        const extra = document.createElement("p");
-        extra.textContent = "Additional info: " + data.extra;
-        card.appendChild(extra);
-      }
-
-      const statusLabel = document.createElement("label");
-      statusLabel.textContent = "Booking Status";
-      card.appendChild(statusLabel);
-
-      const statusSelect = document.createElement("select");
-      ["Pending", "Accepted", "In Progress", "Completed", "Cancelled"].forEach((status) => {
-        const option = document.createElement("option");
-        option.value = status;
-        option.textContent = status;
-        statusSelect.appendChild(option);
-      });
-      statusSelect.value = data.status || "Pending";
-      card.appendChild(statusSelect);
-
-      const updateButton = document.createElement("button");
-      updateButton.type = "button";
-      updateButton.textContent = "Save Status";
-      updateButton.addEventListener("click", async () => {
-        updateButton.disabled = true;
-        updateButton.textContent = "Saving...";
-        try {
-          await updateDoc(doc(db, "bookings", bookingDoc.id), {
-            status: statusSelect.value,
-            updatedAt: serverTimestamp()
-          });
-          updateButton.textContent = "Saved";
-        } catch (error) {
-          console.error("Status update failed:", error);
-          updateButton.textContent = "Failed - Retry";
-        } finally {
-          updateButton.disabled = false;
-        }
-      });
-      card.appendChild(updateButton);
-      list.appendChild(card);
-    });
-  }, (error) => {
-    console.error("Bookings listener failed:", error);
-    document.getElementById("bookingLoadMessage").textContent =
-      "Could not load bookings. Check Firestore Rules and connection.";
-  });
-}
-
-onAuthStateChanged(auth, (user) => {
-  showAdmin(user);
-  const authorised = user && user.uid === ADMIN_UID &&
-    user.email && user.email.toLowerCase() === ADMIN_EMAIL;
-  if (authorised) {
-    startBookingsListener();
-  } else if (stopBookingsListener) {
-    stopBookingsListener();
-    stopBookingsListener = null;
-  }
-});
-
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  loginMessage.textContent = "";
-  loginButton.disabled = true;
-  loginButton.textContent = "Signing in...";
-  const email = document.getElementById("adminEmail").value.trim().toLowerCase();
-  const password = document.getElementById("adminPassword").value;
-  try {
-    if (email !== ADMIN_EMAIL) throw new Error("This account is not authorised for Admin Panel access.");
-    const result = await signInWithEmailAndPassword(auth, email, password);
-    if (result.user.uid !== ADMIN_UID) {
-      await signOut(auth);
-      throw new Error("This account is not authorised for Admin Panel access.");
-    }
-    document.getElementById("adminPassword").value = "";
-  } catch (error) {
-    loginMessage.textContent = error.code === "auth/invalid-credential"
-      ? "Incorrect email or password. Please try again."
-      : (error.message || "Sign in failed. Please try again.");
-  } finally {
-    loginButton.disabled = false;
-    loginButton.textContent = "Sign In";
-  }
-});
-
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  await signOut(auth);
-});
+$("saveService").onclick=async()=>{const name=$("serviceName").value.trim(),price=Number($("servicePrice").value);if(!name||$("servicePrice").value===""||!Number.isFinite(price)||price<0){status("serviceMessage","Enter a service name and valid price.");return}const data={category:$("serviceCategory").value.trim(),name,description:$("serviceDescription").value.trim(),price,pricingType:$("servicePricingType").value,updatedAt:serverTimestamp()};try{if(editService)await updateDoc(doc(db,"services",editService),data);else await addDoc(collection(db,"services"),{...data,enabled:true,createdAt:serverTimestamp()});clearService();status("serviceMessage","Saved to Firestore.")}catch(e){status("serviceMessage","Save failed: "+e.code)}};
+$("clearService").onclick=clearService;
+$("saveLocation").onclick=async()=>{const name=$("locationName").value.trim();if(!name){status("locationMessage","Enter an area name.");return}try{if(editLocation)await updateDoc(doc(db,"locations",editLocation),{name,updatedAt:serverTimestamp()});else await addDoc(collection(db,"locations"),{name,enabled:true,createdAt:serverTimestamp()});clearLocation();status("locationMessage","Saved to Firestore.")}catch(e){status("locationMessage","Save failed: "+e.code)}};
+$("clearLocation").onclick=clearLocation;
+document.addEventListener("click",async ev=>{const t=ev.target;try{
+if(t.dataset.es){const s=await getDoc(doc(db,"services",t.dataset.es));const x=s.data();editService=t.dataset.es;$("serviceCategory").value=x.category||"";$("serviceName").value=x.name||"";$("serviceDescription").value=x.description||"";$("servicePrice").value=x.price??"";$("servicePricingType").value=x.pricingType||"Fixed Price";$("saveService").textContent="Update Service"}
+if(t.dataset.ts){const r=doc(db,"services",t.dataset.ts),s=await getDoc(r);await updateDoc(r,{enabled:s.data().enabled===false,updatedAt:serverTimestamp()})}
+if(t.dataset.ds&&confirm("Remove this service?"))await deleteDoc(doc(db,"services",t.dataset.ds));
+if(t.dataset.el){const s=await getDoc(doc(db,"locations",t.dataset.el));editLocation=t.dataset.el;$("locationName").value=s.data().name||"";$("saveLocation").textContent="Update Area"}
+if(t.dataset.tl){const r=doc(db,"locations",t.dataset.tl),s=await getDoc(r);await updateDoc(r,{enabled:s.data().enabled===false,updatedAt:serverTimestamp()})}
+if(t.dataset.dl&&confirm("Remove this service area?"))await deleteDoc(doc(db,"locations",t.dataset.dl));
+if(t.dataset.banner!==undefined){const slot=t.dataset.banner,id=slot==="bottom"?"bottom":"top-"+slot,title=$("bt-"+slot).value.trim(),imageUrl=$("bi-"+slot).value.trim();if(imageUrl&&!/^https:\/\//i.test(imageUrl)){status("bannerMessage","Image URL must start with https://");return}await setDoc(doc(db,"banners",id),{slot,title,imageUrl,enabled:true,updatedAt:serverTimestamp()},{merge:true});status("bannerMessage","Banner saved.")}
+if(t.dataset.saveb){const select=document.querySelector('[data-bs="'+t.dataset.saveb+'"]');await updateDoc(doc(db,"bookings",t.dataset.saveb),{status:select.value,updatedAt:serverTimestamp()});}
+}catch(e){console.error(e);alert("Action failed: "+(e.code||e.message))}});
+onAuthStateChanged(auth,user=>{const ok=!!(user&&user.uid===ADMIN_UID&&user.email?.toLowerCase()===ADMIN_EMAIL);$("loginScreen").hidden=ok;$("adminApp").hidden=!ok;if(ok)start();else stop();if(user&&!ok)signOut(auth)});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;try{const email=$("adminEmail").value.trim().toLowerCase();if(email!==ADMIN_EMAIL)throw Error("Not an authorised admin.");const r=await signInWithEmailAndPassword(auth,email,$("adminPassword").value);if(r.user.uid!==ADMIN_UID){await signOut(auth);throw Error("Not an authorised admin.")}$("adminPassword").value=""}catch(e){status("loginMessage",e.code==="auth/invalid-credential"?"Incorrect email or password.":e.message)}finally{$("loginButton").disabled=false}});
+$("logoutButton").onclick=()=>signOut(auth);
 </script>
 </body>
 </html>
