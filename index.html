@@ -55,7 +55,7 @@ button{cursor:pointer}
 .welcomeGlow.two{width:220px;height:220px;top:auto;right:auto;bottom:-90px;left:-60px;background:#e9a92b30;animation-delay:1s}
 .welcomeContent{position:relative;z-index:1;width:min(100%,430px);animation:welcomeRise .9s ease both}
 .welcomeMark{width:150px;height:104px;margin:0 auto 22px;border:0;border-radius:18px;background:transparent;box-shadow:none;display:grid;place-items:center;animation:welcomePulse 2.8s ease-in-out infinite}.welcomeMark svg{width:100px;height:100px;overflow:visible}.headerIconWrap{width:38px;height:38px;display:inline-grid;place-items:center;flex:none}.headerIconWrap svg{width:38px;height:38px}.headerBrandTitle>span:last-child{display:inline-block}
-.welcomeName{font-size:clamp(37px,10vw,49px);font-weight:900;letter-spacing:.4px;margin:0;text-shadow:0 2px 10px #173b7020}.welcomeName .brandSheba{color:#123f91}.welcomeName .brandMate{color:#f07822}
+.welcomeName{font-size:clamp(37px,10vw,49px);font-weight:900;letter-spacing:.4px;margin:0;text-shadow:0 2px 10px #173b7020}.welcomeName .brandSheba,.headerBrandTitle .brandSheba{color:#000000}.welcomeName .brandMate,.headerBrandTitle .brandMate{color:#e87516}
 .welcomeTag{font-size:12px;letter-spacing:3px;font-weight:700;color:#8b6a19;margin:9px 0 25px}
 .welcomeLine{font-size:17px;line-height:1.6;color:#5f542f;margin:0 auto 30px;max-width:330px}
 #welcomeStart{border:0;border-radius:30px;padding:15px 34px;min-width:190px;background:linear-gradient(100deg,#0754bd,#087ee8);color:#ffffff;font-size:16px;font-weight:900;box-shadow:0 9px 25px #0754bd40;cursor:pointer;transition:transform .2s ease}
@@ -71,7 +71,7 @@ button{cursor:pointer}
 <div id="welcomeScreen" role="dialog" aria-label="Welcome to ShebaMate">
 <div class="welcomeGlow"></div><div class="welcomeGlow two"></div>
 <div class="welcomeContent">
-<div class="welcomeMark" aria-hidden="true"><svg class="shebaHouseIcon" viewBox="0 0 64 64" role="img" aria-label="ShebaMate home service icon" xmlns="http://www.w3.org/2000/svg"><path d="M6 29 29 9a4.5 4.5 0 0 1 6 0l23 20" fill="none" stroke="#ff9f2e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 27 32 11l20 16v28H12Z" fill="#0754bd" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 31h9v9h-9zM36 31h9v9h-9z" fill="#fff" stroke="#ffbd59" stroke-width="1.5" stroke-linejoin="round"/><path d="M26 55V42a6 6 0 0 1 12 0v13" fill="#ffad35" stroke="#fff" stroke-width="1.5"/><path d="m24 21 8-6 8 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="welcomeMark" aria-hidden="true"><svg class="shebaHouseIcon" viewBox="0 0 64 64" role="img" aria-label="ShebaMate home care icon" xmlns="http://www.w3.org/2000/svg"><path d="M8 29 29 11a4.5 4.5 0 0 1 6 0l9 8" fill="none" stroke="#e87516" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 28 32 12l19 16v27H13Z" fill="#fff" stroke="#0754bd" stroke-width="3" stroke-linejoin="round"/><path d="M24 55V39a8 8 0 0 1 16 0v16" fill="#0754bd"/><path d="m47 9 2.4 5.6L55 17l-5.6 2.4L47 25l-2.4-5.6L39 17l5.6-2.4Z" fill="#e87516"/><path d="M18 32h8v7h-8z" fill="#e87516" rx="1"/><path d="M39 32h7v7h-7z" fill="#0754bd"/></svg></div>
 <h1 class="welcomeName"><span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></h1>
 <div class="welcomeTag">YOUR HOME SERVICE PARTNER</div>
 <p class="welcomeLine">Your home deserves the best care.<br>Trusted services, right at your doorstep.</p>
@@ -80,7 +80,7 @@ button{cursor:pointer}
 </div>
 </div>
 <header id="logo">
-<h1 class="headerBrandTitle"><span class="headerIconWrap"><svg class="shebaHouseIcon" viewBox="0 0 64 64" role="img" aria-label="ShebaMate home service icon" xmlns="http://www.w3.org/2000/svg"><path d="M6 29 29 9a4.5 4.5 0 0 1 6 0l23 20" fill="none" stroke="#ff9f2e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 27 32 11l20 16v28H12Z" fill="#0754bd" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 31h9v9h-9zM36 31h9v9h-9z" fill="#fff" stroke="#ffbd59" stroke-width="1.5" stroke-linejoin="round"/><path d="M26 55V42a6 6 0 0 1 12 0v13" fill="#ffad35" stroke="#fff" stroke-width="1.5"/><path d="m24 21 8-6 8 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></span></h1>
+<h1 class="headerBrandTitle"><span class="headerIconWrap"><svg class="shebaHouseIcon" viewBox="0 0 64 64" role="img" aria-label="ShebaMate home care icon" xmlns="http://www.w3.org/2000/svg"><path d="M8 29 29 11a4.5 4.5 0 0 1 6 0l9 8" fill="none" stroke="#e87516" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 28 32 12l19 16v27H13Z" fill="#fff" stroke="#0754bd" stroke-width="3" stroke-linejoin="round"/><path d="M24 55V39a8 8 0 0 1 16 0v16" fill="#0754bd"/><path d="m47 9 2.4 5.6L55 17l-5.6 2.4L47 25l-2.4-5.6L39 17l5.6-2.4Z" fill="#e87516"/><path d="M18 32h8v7h-8z" fill="#e87516" rx="1"/><path d="M39 32h7v7h-7z" fill="#0754bd"/></svg></span><span><span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></span></h1>
 <small>YOUR HOME SERVICE PARTNER</small>
 </header>
 <main>
