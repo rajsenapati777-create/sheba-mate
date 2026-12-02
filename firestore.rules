@@ -10,7 +10,7 @@ service cloud.firestore {
     function validBooking() {
       return request.resource.data.keys().hasAll([
         'name', 'phone', 'service', 'date',
-        'time', 'address', 'extra', 'status', 'createdAt'
+        'time', 'address', 'serviceArea', 'extra', 'status', 'createdAt'
       ])
       && request.resource.data.keys().hasOnly([
         'name', 'phone', 'service', 'date',
@@ -30,6 +30,8 @@ service cloud.firestore {
       && request.resource.data.address is string
       && request.resource.data.address.size() >= 5
       && request.resource.data.address.size() <= 500
+      && request.resource.data.serviceArea is string
+      && request.resource.data.serviceArea.size() <= 120
       && request.resource.data.extra is string
       && request.resource.data.extra.size() <= 1000
       && request.resource.data.status == 'Pending'
