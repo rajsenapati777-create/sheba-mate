@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isShebaMateAdmin() {
+      return request.auth != null
+        && request.auth.uid == "RBoq3WhdjaUkkOiXu5AaRhHLIU33"
+        && request.auth.token.email == "rajsenapati777@gmail.com";
+    }
+
+    match /siteConfig/banners {
+      allow read: if true;
+      allow create, update: if isShebaMateAdmin()
+        && request.resource.data.keys().hasOnly(["top", "bottom", "updatedAt"])
+        && request.resource.data.top is list
+        && request.resource.data.top.size() == 4
+        && request.resource.data.bottom is string;
+      allow delete: if isShebaMateAdmin();
+    }
+
+    // All other documents remain denied until their features and rules are implemented.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
