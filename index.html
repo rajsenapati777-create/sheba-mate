@@ -120,6 +120,7 @@ button{cursor:pointer}
 <select id="serviceChoice" required><option value="">Select Service</option></select>
 <input id="date" type="date" required>
 <input id="time" type="time" required>
+<select id="serviceArea"><option value="">Select Service Area (if available)</option></select>
 <textarea id="address" placeholder="Your Address" required></textarea>
 <textarea id="extra" placeholder="Additional Information"></textarea>
 <button class="primary">Submit Booking</button>
@@ -148,7 +149,22 @@ button{cursor:pointer}
 <span onclick="goTo('appBanner')">⚙️<br>More</span>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
+  authDomain: "shebamate.firebaseapp.com",
+  projectId: "shebamate",
+  storageBucket: "shebamate.firebasestorage.app",
+  messagingSenderId: "595277610970",
+  appId: "1:595277610970:web:832ed9736a2c5a7bc50ae3",
+  measurementId: "G-4V90X7CR3E"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+
 // Show the welcome screen first; the original homepage remains unchanged underneath.
 (function(){
  const screen=document.getElementById("welcomeScreen");
@@ -177,11 +193,8 @@ function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fa
 let services=load("sm2_services",defaultServices);
 services=services.map(s=>({...s,description:s.description||"Service details will be confirmed during booking."}));
 let banners=load("sm2_banners",[
-{title:"Book Your Home Service Today!",image:""},
-{title:"Trusted Service • Affordable Price",image:""},
-{title:"Professional Service at Your Doorstep",image:""},
-{title:"Quality Service at Your Doorstep",image:""}
-]).slice(0,4);
+{title:"Book Your Home Service Today!",image:""}
+]).slice(0,1);
 let adImage=localStorage.getItem("sm2_ad")||"";
 let appImage=localStorage.getItem("sm2_appad")||"";
 let supportNumber=localStorage.getItem("sm2_support")||"918910952519";
@@ -192,7 +205,7 @@ return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 }
 function renderBanners(){
 if(!banners.length)banners=[{title:"Welcome to ShebaMate",image:""}];
-banners=banners.slice(0,4);
+banners=banners.slice(0,1);
 current=current%banners.length;
 let b=banners[current];
 document.getElementById("topBanner").innerHTML=b.image?
@@ -235,25 +248,43 @@ renderAds();
 document.getElementById("tickerText").textContent=ticker;
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
-document.getElementById("bookingForm").addEventListener("submit",function(e){
+document.getElementById("bookingForm").addEventListener("submit", async function(e){
 e.preventDefault();
-let orders=load("sm2_orders",[]);
-orders.push({
-id:"SM"+Date.now(),
-name:document.getElementById("customer").value.trim(),
-phone:document.getElementById("phone").value.trim(),
-service:document.getElementById("serviceChoice").value,
-date:document.getElementById("date").value,
-time:document.getElementById("time").value,
-address:document.getElementById("address").value.trim(),
-extra:document.getElementById("extra").value.trim(),
-status:"Pending",
-createdAt:new Date().toISOString()
-});
-localStorage.setItem("sm2_orders",JSON.stringify(orders));
-document.getElementById("bookingMessage").textContent="✅ Booking saved in this Preview! Open My Orders to view it.";
-document.getElementById("ordersPhone").value=document.getElementById("phone").value.trim();
-this.reset();
+const form=this;
+const submitButton=form.querySelector("button");
+const message=document.getElementById("bookingMessage");
+const booking={
+  name:document.getElementById("customer").value.trim(),
+  phone:document.getElementById("phone").value.trim(),
+  service:document.getElementById("serviceChoice").value,
+  date:document.getElementById("date").value,
+  time:document.getElementById("time").value,
+  address:document.getElementById("address").value.trim(),
+  serviceArea:document.getElementById("serviceArea").value,
+  extra:document.getElementById("extra").value.trim(),
+  status:"Pending"
+};
+submitButton.disabled=true;
+submitButton.textContent="Sending Booking...";
+message.textContent="Submitting your booking...";
+try{
+  const bookingRef=await addDoc(collection(db,"bookings"),{
+    ...booking,
+    createdAt:serverTimestamp()
+  });
+  const orders=load("sm2_orders",[]);
+  orders.push({...booking,id:bookingRef.id,createdAt:new Date().toISOString()});
+  localStorage.setItem("sm2_orders",JSON.stringify(orders));
+  document.getElementById("ordersPhone").value=booking.phone;
+  message.textContent="✅ Booking submitted successfully! ShebaMate will contact you.";
+  form.reset();
+}catch(error){
+  console.error("Booking submission failed:",error);
+  message.textContent="❌ Booking could not be submitted. Please check your internet connection and try again.";
+}finally{
+  submitButton.disabled=false;
+  submitButton.textContent="Submit Booking";
+}
 });
 function showMyOrders(){
 let phone=document.getElementById("ordersPhone").value.trim();
@@ -271,6 +302,26 @@ let status=document.createElement("span");status.className="status";status.textC
 list.appendChild(card);
 });
 }
+
+window.chooseService=chooseService;
+window.support=support;
+window.goTo=goTo;
+window.showMyOrders=showMyOrders;
+window.applyFirestoreServices=function(rows){if(rows.length){services=rows.filter(x=>x.enabled!==false).map(x=>({...x,icon:x.icon||"🧹",description:x.description||"",image:x.imageUrl||x.image||""}));renderServices()}};
+window.applyFirestoreBanners=function(rows){const top=rows.find(x=>x.enabled!==false&&x.id==="top-0")||rows.find(x=>x.enabled!==false&&String(x.slot)==="0"&&x.slot!=="bottom");banners=top?[{title:top.title||"ShebaMate",image:top.imageUrl||top.image||""}]:[{title:"Book Your Home Service Today!",image:""}];current=0;renderBanners();const bottom=rows.find(x=>x.enabled!==false&&x.slot==="bottom");const el=document.getElementById("adBanner");el.innerHTML=bottom?(bottom.imageUrl?`<img src="${escapeHTML(bottom.imageUrl)}" alt="Offer banner">`:escapeHTML(bottom.title||"Special Offers – Book Your Service Today!")):"📢 Special Offers – Book Your Service Today!"};
+window.applyFirestoreLocations=function(rows){const select=document.getElementById("serviceArea"),active=rows.filter(x=>x.enabled!==false);select.innerHTML=`<option value="">Select Service Area (if available)</option>`+active.map(x=>`<option value="${escapeHTML(x.name)}">${escapeHTML(x.name)}</option>`).join("");select.required=active.length>0;};
+window.applyFirestoreSettings=function(data){if(data&&data.supportNumber){supportNumber=data.supportNumber;}};
+</script>
+<script type="module">
+import{initializeApp,getApps,getApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import{getFirestore,collection,onSnapshot}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const config={apiKey:"AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",authDomain:"shebamate.firebaseapp.com",projectId:"shebamate",storageBucket:"shebamate.firebasestorage.app",messagingSenderId:"595277610970",appId:"1:595277610970:web:832ed9736a2c5a7bc50ae3"};
+const app=getApps().length?getApp():initializeApp(config),db=getFirestore(app);
+onSnapshot(collection(db,"services"),s=>window.applyFirestoreServices(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn("Services sync:",e.code));
+onSnapshot(collection(db,"banners"),s=>window.applyFirestoreBanners(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn("Banners sync:",e.code));
+onSnapshot(collection(db,"locations"),s=>window.applyFirestoreLocations(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn("Locations sync:",e.code));
+import{doc}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+onSnapshot(doc(db,"settings","public"),s=>window.applyFirestoreSettings(s.exists()?s.data():null),e=>console.warn("Settings sync:",e.code));
 </script>
 </body>
 </html>
