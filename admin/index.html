@@ -68,7 +68,7 @@ small{color:#68758b}
 <div class="stat">Pending Orders<b>—</b></div>
 <div class="stat">Service Areas<b>—</b></div>
 </div>
-<p><small>Connecting to Firestore…</small></p>
+<p id="connectionMessage"><small>Connecting to Firestore…</small></p>
 </section>
 <section id="services">
 <h3>Services & Pricing</h3>
@@ -78,8 +78,10 @@ small{color:#68758b}
 <label>Price (₹)</label><input id="servicePrice" type="number" min="0" placeholder="Enter price" required>
 <label>Pricing Type</label>
 <select id="servicePricingType"><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
-<button type="button">Add Service</button>
-<div class="item">Service management: Add · Edit · Enable/Disable · Remove</div>
+<button id="saveService" type="button">Add Service</button>
+<button id="clearService" type="button">Clear</button>
+<p id="serviceMessage" role="status"></p>
+<div id="serviceList"></div>
 </section>
 <section id="bookings">
 <h3>Bookings & Orders</h3>
@@ -88,27 +90,26 @@ small{color:#68758b}
 </section>
 <section id="locations">
 <h3>Service Location Management</h3>
-<label>Area Name</label><input placeholder="Enter service area">
-<button type="button">Add Area</button>
-<div class="item">Add · Edit · Enable/Disable · Remove service areas</div>
+<label>Area Name</label><input id="locationName" placeholder="Enter service area">
+<button id="saveLocation" type="button">Add Area</button>
+<button id="clearLocation" type="button">Clear</button>
+<p id="locationMessage" role="status"></p>
+<div id="locationList"></div>
 <p><small>Customers will be informed when service is unavailable in their area.</small></p>
 </section>
 <section id="banners">
 <h3>Banner Management</h3>
-<p>Top rotating banners — 5 images</p>
-<div class="item">Banner 1 <input type="file" accept="image/*"></div>
-<div class="item">Banner 2 <input type="file" accept="image/*"></div>
-<div class="item">Banner 3 <input type="file" accept="image/*"></div>
-<div class="item">Banner 4 <input type="file" accept="image/*"></div>
-<p>Bottom Banner</p>
-<input type="file" accept="image/*">
-<small>Images will be uploaded directly from your phone gallery.</small>
+<p>One top banner and one separate bottom offer banner, matching the Customer App.</p>
+<div id="bannerEditors"></div>
+<p id="bannerMessage" role="status"></p>
+<small>Select an image from your phone gallery and save it. Firebase Storage must be enabled and its rules deployed.</small>
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
 <label>WhatsApp Number</label>
-<input placeholder="Country code + mobile number">
-<button type="button">Save WhatsApp Settings</button>
+<input id="supportNumber" type="tel" placeholder="Country code + mobile number">
+<button id="saveWhatsAppSettings" type="button">Save WhatsApp Settings</button>
+<p id="whatsappMessage" role="status"></p>
 </section>
 <section id="orders">
 <h3>Customer Orders</h3>
@@ -118,7 +119,7 @@ small{color:#68758b}
 <h3>Admin Settings</h3>
 <p>Signed in as the authorised administrator.</p>
 </section>
-<p><small>Admin sign-in is connected to Firebase Authentication. Database, image storage and live customer synchronization are not connected yet.</small></p>
+<p><small>Admin sign-in and Firestore management are connected in this draft. Deploy Firestore and Storage rules in Firebase Console before public use.</small></p>
 </main>
 </div>
 
@@ -126,20 +127,22 @@ small{color:#68758b}
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import{getFirestore,collection,query,orderBy,onSnapshot,doc,getDoc,addDoc,setDoc,deleteDoc,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 const config={apiKey:"AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",authDomain:"shebamate.firebaseapp.com",projectId:"shebamate",storageBucket:"shebamate.firebasestorage.app",messagingSenderId:"595277610970",appId:"1:595277610970:web:832ed9736a2c5a7bc50ae3",measurementId:"G-4V90X7CR3E"};
-const ADMIN_EMAIL="rajsenapati777@gmail.com",ADMIN_UID="RBoq3WhdjaUkkOiXu5AaRhHLIU33",app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const ADMIN_EMAIL="rajsenapati777@gmail.com",ADMIN_UID="RBoq3WhdjaUkkOiXu5AaRhHLIU33",app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let stops=[],editService=null,editLocation=null;
 function stop(){stops.forEach(f=>f());stops=[]}
 function status(id,t){$(id).textContent=t}
 function clearService(){editService=null;["serviceCategory","serviceName","serviceDescription","servicePrice"].forEach(id=>$(id).value="");$("servicePricingType").value="Fixed Price";$("saveService").textContent="Add Service"}
 function clearLocation(){editLocation=null;$("locationName").value="";$("saveLocation").textContent="Add Area"}
-function renderBanners(rows){const slots=[0,1,2,3,4,"bottom"];$("bannerEditors").innerHTML=slots.map(slot=>{const b=rows.find(x=>String(x.slot)===String(slot));return '<div class="item"><b>'+(slot==="bottom"?"Bottom banner":"Top banner "+(slot+1))+'</b><label>Text</label><input id="bt-'+slot+'" value="'+esc(b?.title||"")+'" placeholder="Banner text"><label>Image URL (optional HTTPS)</label><input id="bi-'+slot+'" value="'+esc(b?.imageUrl||"")+'" placeholder="https://..."><button data-banner="'+slot+'">Save</button></div>'}).join("")}
+function renderBanners(rows){const slots=[0,"bottom"];$("bannerEditors").innerHTML=slots.map(slot=>{const b=rows.find(x=>String(x.slot)===String(slot));return '<div class="item"><b>'+(slot==="bottom"?"Bottom offer banner":"Top banner (one only)")+'</b><label>Banner text</label><input id="bt-'+slot+'" value="'+esc(b?.title||"")+'" placeholder="Banner text"><label>Choose image from phone</label><input id="bf-'+slot+'" type="file" accept="image/*"><label>Image URL (optional)</label><input id="bi-'+slot+'" value="'+esc(b?.imageUrl||"")+'" placeholder="https://..."><button data-banner="'+slot+'">Save</button></div>'}).join("")}
 function start(){
 stop();
 stops.push(onSnapshot(collection(db,"services"),snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("serviceList").innerHTML=rows.length?rows.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> · ₹'+esc(x.price)+' · '+esc(x.pricingType||"Fixed Price")+' · '+(x.enabled===false?"Disabled":"Enabled")+'<br>'+esc(x.description)+'<br><button data-es="'+x.id+'">Edit</button> <button data-ts="'+x.id+'">'+(x.enabled===false?"Enable":"Disable")+'</button> <button data-ds="'+x.id+'">Remove</button></div>').join(""):"No services saved yet.";document.querySelectorAll("#dashboard .stat b")[1].textContent=rows.filter(x=>x.enabled!==false).length},err=>status("serviceMessage","Could not read services: "+err.code)));
 stops.push(onSnapshot(collection(db,"locations"),snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("locationList").innerHTML=rows.length?rows.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> · '+(x.enabled===false?"Disabled":"Enabled")+'<br><button data-el="'+x.id+'">Edit</button> <button data-tl="'+x.id+'">'+(x.enabled===false?"Enable":"Disable")+'</button> <button data-dl="'+x.id+'">Remove</button></div>').join(""):"No service areas saved yet.";document.querySelectorAll("#dashboard .stat b")[3].textContent=rows.filter(x=>x.enabled!==false).length},err=>status("locationMessage","Could not read locations: "+err.code)));
 stops.push(onSnapshot(collection(db,"banners"),snap=>renderBanners(snap.docs.map(d=>({id:d.id,...d.data()}))),err=>status("bannerMessage","Could not read banners: "+err.code)));
+stops.push(onSnapshot(doc(db,"settings","public"),snap=>{$("supportNumber").value=snap.exists()?(snap.data().supportNumber||""):"918910952519"},err=>status("whatsappMessage","Could not read settings: "+err.code)));
 stops.push(onSnapshot(query(collection(db,"bookings"),orderBy("createdAt","desc")),snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("bookingLoadMessage").textContent=rows.length?rows.length+" booking(s)":"No bookings received yet.";$("bookingList").innerHTML=rows.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<p>'+esc(x.service)+' · '+esc(x.date)+' '+esc(x.time)+'</p><p>'+esc(x.address)+'</p><label>Status</label><select data-bs="'+x.id+'">'+["Pending","Accepted","In Progress","Completed","Cancelled"].map(v=>'<option '+(x.status===v?"selected":"")+'>'+v+'</option>').join("")+'</select> <button data-saveb="'+x.id+'">Save Status</button></div>').join("");const stats=document.querySelectorAll("#dashboard .stat b");stats[0].textContent=rows.length;stats[2].textContent=rows.filter(x=>x.status==="Pending").length},err=>status("bookingLoadMessage","Booking load error: "+err.code)));
 $("connectionMessage")?.replaceChildren(document.createTextNode("Firestore listeners connected."));
 }
@@ -154,11 +157,12 @@ if(t.dataset.ds&&confirm("Remove this service?"))await deleteDoc(doc(db,"service
 if(t.dataset.el){const s=await getDoc(doc(db,"locations",t.dataset.el));editLocation=t.dataset.el;$("locationName").value=s.data().name||"";$("saveLocation").textContent="Update Area"}
 if(t.dataset.tl){const r=doc(db,"locations",t.dataset.tl),s=await getDoc(r);await updateDoc(r,{enabled:s.data().enabled===false,updatedAt:serverTimestamp()})}
 if(t.dataset.dl&&confirm("Remove this service area?"))await deleteDoc(doc(db,"locations",t.dataset.dl));
-if(t.dataset.banner!==undefined){const slot=t.dataset.banner,id=slot==="bottom"?"bottom":"top-"+slot,title=$("bt-"+slot).value.trim(),imageUrl=$("bi-"+slot).value.trim();if(imageUrl&&!/^https:\/\//i.test(imageUrl)){status("bannerMessage","Image URL must start with https://");return}await setDoc(doc(db,"banners",id),{slot,title,imageUrl,enabled:true,updatedAt:serverTimestamp()},{merge:true});status("bannerMessage","Banner saved.")}
+if(t.dataset.banner!==undefined){const slot=t.dataset.banner,id=slot==="bottom"?"bottom":"top-0",title=$("bt-"+slot).value.trim();let imageUrl=$("bi-"+slot).value.trim();const file=$("bf-"+slot).files[0];if(file){if(!file.type.startsWith("image/"))throw Error("Choose an image file.");if(file.size>5*1024*1024)throw Error("Image must be 5 MB or smaller.");const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path="bannerImages/"+slot+"-"+Date.now()+"-"+safeName;const uploaded=await uploadBytes(storageRef(storage,path),file,{contentType:file.type});imageUrl=await getDownloadURL(uploaded.ref)}if(imageUrl&&!/^https:\/\//i.test(imageUrl)){status("bannerMessage","Image URL must start with https://");return}await setDoc(doc(db,"banners",id),{slot,title,imageUrl,enabled:true,updatedAt:serverTimestamp()},{merge:true});status("bannerMessage","Banner saved to Firestore.")}
 if(t.dataset.saveb){const select=document.querySelector('[data-bs="'+t.dataset.saveb+'"]');await updateDoc(doc(db,"bookings",t.dataset.saveb),{status:select.value,updatedAt:serverTimestamp()});}
 }catch(e){console.error(e);alert("Action failed: "+(e.code||e.message))}});
 onAuthStateChanged(auth,user=>{const ok=!!(user&&user.uid===ADMIN_UID&&user.email?.toLowerCase()===ADMIN_EMAIL);$("loginScreen").hidden=ok;$("adminApp").hidden=!ok;if(ok)start();else stop();if(user&&!ok)signOut(auth)});
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;try{const email=$("adminEmail").value.trim().toLowerCase();if(email!==ADMIN_EMAIL)throw Error("Not an authorised admin.");const r=await signInWithEmailAndPassword(auth,email,$("adminPassword").value);if(r.user.uid!==ADMIN_UID){await signOut(auth);throw Error("Not an authorised admin.")}$("adminPassword").value=""}catch(e){status("loginMessage",e.code==="auth/invalid-credential"?"Incorrect email or password.":e.message)}finally{$("loginButton").disabled=false}});
+$("saveWhatsAppSettings").onclick=async()=>{const supportNumber=$("supportNumber").value.trim();if(!/^\d{10,15}$/.test(supportNumber)){status("whatsappMessage","Enter country code and number using digits only.");return}try{await setDoc(doc(db,"settings","public"),{supportNumber,updatedAt:serverTimestamp()},{merge:true});status("whatsappMessage","WhatsApp number saved.")}catch(e){status("whatsappMessage","Save failed: "+e.code)}};
 $("logoutButton").onclick=()=>signOut(auth);
 </script>
 </body>
