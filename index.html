@@ -311,8 +311,8 @@ window.chooseService=chooseService;
 window.support=support;
 window.goTo=goTo;
 window.showMyOrders=showMyOrders;
-window.applyFirestoreServices=function(rows){services=rows.filter(x=>x.enabled!==false).map(x=>({...x,icon:x.icon||"🧹",description:x.description||"",image:x.imageUrl||x.image||""}));if(services.length)renderServices()};
-window.applyFirestoreBanners=function(rows){const top=rows.filter(x=>x.enabled!==false&&x.slot!=="bottom").sort((a,b)=>Number(a.slot)-Number(b.slot));if(top.length){banners=top.slice(0,5).map(x=>({title:x.title||"ShebaMate",image:x.imageUrl||x.image||""}));current=0;renderBanners()}};
+window.applyFirestoreServices=function(rows){services=rows.filter(x=>x.enabled!==false).map(x=>({...x,icon:x.icon||"🧹",description:x.description||"",image:x.imageUrl||x.image||""}));renderServices()};
+window.applyFirestoreBanners=function(rows){const top=rows.filter(x=>x.enabled!==false&&x.slot!=="bottom").sort((a,b)=>Number(a.slot)-Number(b.slot));if(top.length){banners=top.slice(0,5).map(x=>({title:x.title||"ShebaMate",image:x.imageUrl||x.image||""}));current=0;renderBanners()}const bottom=rows.find(x=>x.enabled!==false&&x.slot==="bottom");if(bottom){const el=document.getElementById("adBanner");el.innerHTML=bottom.imageUrl?`<img src="${escapeHTML(bottom.imageUrl)}" alt="Offer banner">`:escapeHTML(bottom.title||"Special Offers – Book Your Service Today!")}};
 window.applyFirestoreLocations=function(rows){const select=document.getElementById("serviceArea"),active=rows.filter(x=>x.enabled!==false);select.innerHTML=`<option value="">Select Service Area (if available)</option>`+active.map(x=>`<option value="${escapeHTML(x.name)}">${escapeHTML(x.name)}</option>`).join("");select.required=active.length>0;};
 </script>
 <script type="module">
