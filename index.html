@@ -149,6 +149,54 @@ button{cursor:pointer}
 </div>
 
 <script>
+
+async function syncBannersFromFirestore() {
+  try {
+    const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
+    const { getFirestore, collection, getDocs } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+    const config = {
+      apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
+      authDomain: "shebamate.firebaseapp.com",
+      projectId: "shebamate",
+      storageBucket: "shebamate.firebasestorage.app",
+      messagingSenderId: "595277610970",
+      appId: "1:595277610970:web:832ed9736a2c5a7bc50ae3",
+      measurementId: "G-4V90X7CR3E"
+    };
+    const firebaseApp = getApps().length ? getApps()[0] : initializeApp(config);
+    const db = getFirestore(firebaseApp);
+    const snapshot = await getDocs(collection(db, "banners"));
+    const remoteTop = [];
+    let remoteBottom = "";
+    snapshot.forEach((item) => {
+      const data = item.data();
+      if (!data.imageUrl) return;
+      if (item.id === "bottom") remoteBottom = data.imageUrl;
+      else if (item.id.startsWith("top_")) {
+        const position = Number(item.id.slice(4));
+        if (position >= 1 && position <= 4) remoteTop[position - 1] = {title:"", image:data.imageUrl};
+      }
+    });
+    if (remoteTop.some(Boolean)) {
+      const defaults = [
+        {title:"Book Your Home Service Today!",image:""},
+        {title:"Trusted Service • Affordable Price",image:""},
+        {title:"Professional Service at Your Doorstep",image:""},
+        {title:"Quality Service at Your Doorstep",image:""}
+      ];
+      banners = defaults.map((item, index) => remoteTop[index] || item);
+      current = 0;
+      renderBanners();
+    }
+    if (remoteBottom) {
+      adImage = remoteBottom;
+      renderAds();
+    }
+  } catch (error) {
+    console.warn("Using locally available banners; Firestore read was unavailable.", error);
+  }
+}
+
 // Show the welcome screen first; the original homepage remains unchanged underneath.
 (function(){
  const screen=document.getElementById("welcomeScreen");
@@ -232,6 +280,7 @@ document.getElementById("appBanner").innerHTML=
 "<h2>📱 <span class=\"brandSheba\">Sheba</span><span class=\"brandMate\">Mate</span> App</h2><p>Your Home, Our Care</p><div>Trusted Home Services at Your Fingertips</div>";
 }
 renderAds();
+syncBannersFromFirestore();
 document.getElementById("tickerText").textContent=ticker;
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
