@@ -272,5 +272,23 @@ list.appendChild(card);
 });
 }
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const bannerFirebaseConfig = {apiKey:"AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",authDomain:"shebamate.firebaseapp.com",projectId:"shebamate",storageBucket:"shebamate.firebasestorage.app",messagingSenderId:"595277610970",appId:"1:595277610970:web:832ed9736a2c5a7bc50ae3"};
+const bannerApp=initializeApp(bannerFirebaseConfig,"customer-banner-sync");
+const bannerDb=getFirestore(bannerApp);
+onSnapshot(doc(bannerDb,"settings","banners"),snapshot=>{
+ if(!snapshot.exists())return;
+ const data=snapshot.data();
+ if(Array.isArray(data.topBanners)&&data.topBanners.length===4){
+  banners=data.topBanners.map((item,index)=>({title:item.title||["Book Your Home Service Today!","Trusted Service • Affordable Price","Professional Service at Your Doorstep","Quality Service at Your Doorstep"][index],image:item.image||""}));
+  current=0;renderBanners();
+ }
+ if(data.bottomBanner&&typeof data.bottomBanner.image==="string"){adImage=data.bottomBanner.image;renderAds();}
+},error=>console.warn("Banner sync unavailable:",error.message));
+</script>
+
 </body>
 </html>
