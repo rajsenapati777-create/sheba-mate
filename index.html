@@ -271,6 +271,13 @@ let status=document.createElement("span");status.className="status";status.textC
 list.appendChild(card);
 });
 }
+window.__shebaMateApplyRemoteBanners = function(data){
+ if(Array.isArray(data.topBanners)&&data.topBanners.length===4){
+  banners=data.topBanners.map((item,index)=>({title:item.title||["Book Your Home Service Today!","Trusted Service • Affordable Price","Professional Service at Your Doorstep","Quality Service at Your Doorstep"][index],image:item.image||""}));
+  current=0;renderBanners();
+ }
+ if(data.bottomBanner&&typeof data.bottomBanner.image==="string"){adImage=data.bottomBanner.image;renderAds();}
+};
 </script>
 
 <script type="module">
@@ -282,11 +289,7 @@ const bannerDb=getFirestore(bannerApp);
 onSnapshot(doc(bannerDb,"settings","banners"),snapshot=>{
  if(!snapshot.exists())return;
  const data=snapshot.data();
- if(Array.isArray(data.topBanners)&&data.topBanners.length===4){
-  banners=data.topBanners.map((item,index)=>({title:item.title||["Book Your Home Service Today!","Trusted Service • Affordable Price","Professional Service at Your Doorstep","Quality Service at Your Doorstep"][index],image:item.image||""}));
-  current=0;renderBanners();
- }
- if(data.bottomBanner&&typeof data.bottomBanner.image==="string"){adImage=data.bottomBanner.image;renderAds();}
+ if(typeof window.__shebaMateApplyRemoteBanners==="function") window.__shebaMateApplyRemoteBanners(data);
 },error=>console.warn("Banner sync unavailable:",error.message));
 </script>
 
