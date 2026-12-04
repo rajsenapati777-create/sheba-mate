@@ -296,23 +296,28 @@ const categoryKeywords = {
  vehicle:["bike","car","vehicle"],
  other:["coconut","climb","other"]
 };
-function getFilteredServices(){
- if(!activeCategory) return services.map((service,index)=>({service,index}));
- const key=activeCategory.toLowerCase();
- const terms=categoryKeywords[key]||[key];
- return services.map((service,index)=>({service,index})).filter(({service})=>{
-  const categoryText=String(service.category||"").toLowerCase();
-  const nameText=String(service.name||"").toLowerCase();
-  return terms.some(term=>categoryText.includes(term)||nameText.includes(term));
- });
-}
-function renderCategoryButtons(){
- const container=document.getElementById("categoryButtons");
- if(!container)return;
- const icons={home:"🏠",festival:"🎉",cleaning:"🧹",painter:"🎨",vehicle:"🚘",other:"🌴"};
- container.innerHTML=categories.map(category=>'<button type="button" class="cat" aria-pressed="'+(activeCategory===category.key)+'" onclick="filterCategory(\''+escapeHTML(category.key)+'\')"><b>'+(icons[category.key]||"▦")+'</b>'+escapeHTML(category.name)+'</button>').join("");
-}
-function filterCategory(category){
+function normalizeCategoryValue(value){
+  return String(value||"").trim().toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9\\u0980-\\u09ff]+/g," ").trim();
+ }
+ function getFilteredServices(){
+  if(!activeCategory) return services.map((service,index)=>({service,index}));
+  const selected=categories.find(category=>category.key===activeCategory);
+  const key=normalizeCategoryValue(activeCategory);
+  const selectedName=normalizeCategoryValue(selected?.name);
+  const terms=[...(categoryKeywords[activeCategory]||[]),activeCategory,selected?.name||""].map(normalizeCategoryValue).filter(Boolean);
+  return services.map((service,index)=>({service,index})).filter(({service})=>{
+   const categoryText=normalizeCategoryValue(service.category);
+   const nameText=normalizeCategoryValue(service.name);
+   return categoryText===key||categoryText===selectedName||terms.some(term=>categoryText.includes(term)||nameText.includes(term));
+  });
+ }
+ function renderCategoryButtons(){
+  const container=document.getElementById("categoryButtons");
+  if(!container)return;
+  const icons={home:"🏠",festival:"🎉",cleaning:"🧹",painter:"🎨",vehicle:"🚘",other:"🌴"};
+  container.innerHTML=categories.map(category=>'<button type="button" class="cat" data-category-key="'+escapeHTML(category.key)+'" aria-pressed="'+(activeCategory===category.key)+'"><b>'+(icons[category.key]||"▦")+'</b>'+escapeHTML(category.name)+'</button>').join("");
+ }
+ function filterCategory(category){
  activeCategory=activeCategory===category?"":category;
  const selected=categories.find(item=>item.key===activeCategory);
  document.getElementById("servicesHeading").textContent=selected?selected.name+" Services":"Our Services";
@@ -321,7 +326,11 @@ function filterCategory(category){
  document.getElementById("services").scrollIntoView({behavior:"smooth",block:"start"});
 }
 window.filterCategory=filterCategory;
-renderCategoryButtons();
+document.getElementById("categoryButtons").addEventListener("click",event=>{
+  const button=event.target.closest("[data-category-key]");
+  if(button) filterCategory(button.dataset.categoryKey);
+ });
+ renderCategoryButtons();
 function renderServices(){
  const container=document.getElementById("services");
  const visible=getFilteredServices();
@@ -329,12 +338,12 @@ function renderServices(){
   container.innerHTML='<p class="empty">No services in this category yet.</p>';
  }else{
   container.innerHTML=visible.map(({service:s,index:i})=>`
-   <div class="card" role="button" tabindex="0" onclick="window.openServiceDetails(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.openServiceDetails(${i})}">
-    <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
-    <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
-    <span class="price">₹${Number(s.price)||0}</span>
-    <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
-   </div>`).join("");
+    <div class="card" role="button" tabindex="0" data-service-index="${i}">
+     <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
+     <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
+     <span class="price">₹${Number(s.price)||0}</span>
+     <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
+    </div>`).join("");.join("");
  }
  document.getElementById("serviceChoice").innerHTML=
  '<option value="">Select Service</option>'+services.map(s=>
@@ -364,6 +373,18 @@ function closeServiceDetails(){
 }
 window.openServiceDetails=openServiceDetails;
 window.closeServiceDetails=closeServiceDetails;
+const servicesContainer=document.getElementById("services");
+servicesContainer.addEventListener("click",event=>{
+ const addButton=event.target.closest(".add");
+ if(addButton)return;
+ const card=event.target.closest("[data-service-index]");
+ if(card) openServiceDetails(Number(card.dataset.serviceIndex));
+});
+servicesContainer.addEventListener("keydown",event=>{
+ if(event.key!=="Enter"&&event.key!==" ")return;
+ const card=event.target.closest("[data-service-index]");
+ if(card){event.preventDefault();openServiceDetails(Number(card.dataset.serviceIndex));}
+});
 renderServices();
 function renderAds(){
 document.getElementById("adBanner").innerHTML=adImage?
