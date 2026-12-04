@@ -52,6 +52,7 @@ small{color:#68758b}
 <nav>
 <a href="#dashboard">Dashboard</a>
 <a href="#services">Services</a>
+<a href="#categoryManagement">Categories</a>
 <a href="#bookings">Bookings</a>
 <a href="#locations">Locations</a>
 <a href="#banners">Banners</a>
@@ -81,6 +82,12 @@ small{color:#68758b}
 <button id="addServiceButton" type="button">Add Service</button>
 <p id="serviceMessage" role="status"></p>
 <div id="serviceRecords"></div>
+</section>
+<section id="categoryManagement">
+<h3>Category Name Management</h3>
+<p>Change the names of the six customer-app categories. Their service filters will keep working.</p>
+<div id="categoryRecords"><small>Loading categories...</small></div>
+<p id="categoryMessage" role="status"></p>
 </section>
 <section id="bookings">
 <h3>Bookings & Orders</h3>
@@ -158,7 +165,7 @@ function showAdmin(user) {
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
   loginScreen.hidden = !!authorised;
   adminApp.hidden = !authorised;
-  if (authorised) { loadAdminServices(); loadAdminBookings(); }
+  if (authorised) { loadAdminServices(); loadAdminBookings(); loadAdminCategories(); }
   if (user && !authorised) signOut(auth);
 }
 
@@ -167,6 +174,60 @@ onAuthStateChanged(auth, showAdmin);
 const serviceRecords = document.getElementById("serviceRecords");
 const serviceMessage = document.getElementById("serviceMessage");
 const addServiceButton = document.getElementById("addServiceButton");
+
+const defaultCategories = [
+  { key: "home", name: "Home", order: 1 },
+  { key: "festival", name: "Festival", order: 2 },
+  { key: "cleaning", name: "Cleaning", order: 3 },
+  { key: "painter", name: "Painter", order: 4 },
+  { key: "vehicle", name: "Vehicle", order: 5 },
+  { key: "other", name: "Other", order: 6 }
+];
+const categoryRecords = document.getElementById("categoryRecords");
+const categoryMessage = document.getElementById("categoryMessage");
+
+async function loadAdminCategories() {
+  categoryRecords.textContent = "Loading categories...";
+  categoryMessage.textContent = "";
+  try {
+    let snapshot = await getDocs(collection(db, "categories"));
+    if (snapshot.empty) {
+      for (const category of defaultCategories) {
+        await setDoc(doc(db, "categories", category.key), { name: category.name, order: category.order, enabled: true });
+      }
+      snapshot = await getDocs(collection(db, "categories"));
+    }
+    const saved = new Map(snapshot.docs.map(item => [item.id, item.data()]));
+    categoryRecords.innerHTML = "";
+    defaultCategories.forEach(category => {
+      const data = saved.get(category.key) || category;
+      const row = document.createElement("div");
+      row.className = "item";
+      const label = document.createElement("label");
+      label.textContent = category.name + " category name";
+      const input = document.createElement("input");
+      input.type = "text"; input.maxLength = 30; input.value = data.name || category.name;
+      input.setAttribute("aria-label", category.name + " category name");
+      const save = document.createElement("button");
+      save.type = "button"; save.textContent = "Save Name";
+      save.addEventListener("click", async () => {
+        const name = input.value.trim();
+        if (!name) { categoryMessage.textContent = "Category name cannot be empty."; return; }
+        save.disabled = true;
+        try {
+          await setDoc(doc(db, "categories", category.key), { name, order: category.order, enabled: true, updatedAt: serverTimestamp() }, { merge: true });
+          categoryMessage.textContent = name + " saved. Customer App will update automatically.";
+        } catch (error) { categoryMessage.textContent = "Category save failed: " + (error.code || error.message || "unknown error"); }
+        finally { save.disabled = false; }
+      });
+      row.append(label, input, save); categoryRecords.appendChild(row);
+    });
+    categoryMessage.textContent = "Six categories loaded. Change a name and tap Save Name.";
+  } catch (error) {
+    categoryRecords.textContent = "Could not load categories: " + (error.code || error.message || "unknown error");
+    categoryMessage.textContent = "Check Firestore rules: authorised admin must be allowed to read/write categories.";
+  }
+}
 
 async function loadAdminBookings() {
   const container = document.getElementById("bookingRecords");
