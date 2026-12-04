@@ -192,6 +192,7 @@ try {
         id: service.id,
         name: service.name || "Service",
         category: service.category || "",
+        categoryKey: service.categoryKey || "",
         price: Number(service.price) || 0,
         pricingType: service.pricingType || "Fixed Price",
         icon: service.icon || "🧹",
@@ -288,37 +289,24 @@ window.addEventListener("shebaMateCategoriesLoaded", event => {
  const active = categories.find(category => category.key === activeCategory);
  document.getElementById("servicesHeading").textContent = active ? active.name + " Services" : "Our Services";
 });
-const categoryKeywords = {
- home:["home","bathroom","kitchen","water tank","toilet"],
- festival:["festival","event","decoration"],
- cleaning:["clean","wash","tank","toilet"],
- painter:["paint"],
- vehicle:["bike","car","vehicle"],
- other:["coconut","climb","other"]
-};
 function normalizeCategoryValue(value){
-  return String(value||"").trim().toLowerCase()
-    .replace(/&/g,"and")
-    .replace(/[^\u0980-\u09FFa-z0-9]+/gi," ")
+  return String(value || "").trim().toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^\\u0980-\\u09FFa-z0-9]+/gi, " ")
     .trim();
- }
- function getFilteredServices(){
-  if(!activeCategory) return services.map((service,index)=>({service,index}));
-  const selected=categories.find(category=>category.key===activeCategory);
-  const key=normalizeCategoryValue(activeCategory);
-  const selectedName=normalizeCategoryValue(selected?.name);
-  const aliases=(categoryKeywords[activeCategory]||[]).map(normalizeCategoryValue);
-  return services.map((service,index)=>({service,index})).filter(({service})=>{
-   const categoryText=normalizeCategoryValue(service.category);
-   if(categoryText){
-    return categoryText===key || categoryText===selectedName ||
-      categoryText.startsWith(key+" ") ||
-      (selectedName && categoryText.startsWith(selectedName+" "));
-   }
-   const nameText=normalizeCategoryValue(service.name);
-   return aliases.some(alias=>alias && nameText.includes(alias));
+}
+function getFilteredServices(){
+  if (!activeCategory) return services.map((service, index) => ({ service, index }));
+  const selected = categories.find(category => category.key === activeCategory);
+  if (!selected) return [];
+  const selectedName = normalizeCategoryValue(selected.name);
+  const selectedKey = normalizeCategoryValue(selected.key);
+  return services.map((service, index) => ({ service, index })).filter(({ service }) => {
+    if (service.categoryKey) return service.categoryKey === activeCategory;
+    const legacyCategory = normalizeCategoryValue(service.category);
+    return !!legacyCategory && (legacyCategory === selectedName || legacyCategory === selectedKey);
   });
- }
+}
  function renderCategoryButtons(){
   const container=document.getElementById("categoryButtons");
   if(!container)return;
