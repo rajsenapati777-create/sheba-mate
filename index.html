@@ -165,16 +165,21 @@ try {
   const db = getFirestore(app);
   window.shebaMateFirebase = { app, db };
   window.shebaMateFirebaseStatus = "connecting";
-  const [servicesSnapshot, bannersSnapshot] = await Promise.all([
-    getDocs(collection(db, "services")),
-    getDocs(collection(db, "banners"))
-  ]);
+  const servicesSnapshot = await getDocs(collection(db, "services"));
+  const liveServices = servicesSnapshot.docs
+    .map((serviceDoc) => ({ id: serviceDoc.id, ...serviceDoc.data() }))
+    .filter((service) => service.enabled !== false)
+    .map((service) => ({
+      name: service.name || "Service",
+      price: Number(service.price) || 0,
+      icon: service.icon || "🧹",
+      image: service.image || "",
+      description: service.description || "Service details will be confirmed during booking."
+    }));
   window.shebaMateFirebaseStatus = "connected";
-  window.shebaMateFirebaseCounts = {
-    services: servicesSnapshot.size,
-    banners: bannersSnapshot.size
-  };
-  console.info("ShebaMate Firebase connected", window.shebaMateFirebaseCounts);
+  window.shebaMateFirebaseCounts = { services: servicesSnapshot.size };
+  window.dispatchEvent(new CustomEvent("shebaMateServicesLoaded", { detail: liveServices }));
+  console.info("ShebaMate Firestore services loaded", window.shebaMateFirebaseCounts);
 } catch (error) {
   window.shebaMateFirebaseStatus = "error";
   window.shebaMateFirebaseError = error?.code || error?.message || "Firebase connection failed";
@@ -208,6 +213,12 @@ const defaultServices=[
 ];
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch(e){return fallback}}
 let services=load("sm2_services",defaultServices);
+window.addEventListener("shebaMateServicesLoaded", (event) => {
+  if (!Array.isArray(event.detail) || !event.detail.length) return;
+  services = event.detail;
+  renderServices();
+  renderBanners();
+});
 services=services.map(s=>({...s,description:s.description||"Service details will be confirmed during booking."}));
 let banners=load("sm2_banners",[
 {title:"Book Your Home Service Today!",image:""},
