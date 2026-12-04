@@ -79,13 +79,14 @@ small{color:#68758b}
 <label>Price (₹)</label><input id="servicePrice" type="number" min="0" placeholder="Enter price">
 <label>Pricing Type</label>
 <select id="servicePricingType"><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
-<button id="addServiceButton" type="button">Add Service</button>
+<label>Service Photo (phone gallery)</label><input id="serviceImage" type="file" accept="image/*">
+<button id="addServiceButton" type="button">Add Service</button><button id="cancelServiceEditButton" type="button" hidden>Cancel Edit</button>
 <p id="serviceMessage" role="status"></p>
 <div id="serviceRecords"></div>
 </section>
 <section id="categoryManagement">
 <h3>Category Name Management</h3>
-<p>Change the names of the six customer-app categories. Their service filters will keep working.</p>
+<p>Add, rename, enable, disable or remove categories. Categories assigned to services cannot be removed until those services are reassigned.</p>
 <div id="categoryRecords"><small>Loading categories...</small></div>
 <label for="newCategoryName">Add New Category</label>
 <input id="newCategoryName" maxlength="30" placeholder="Enter new category name">
@@ -177,6 +178,8 @@ onAuthStateChanged(auth, showAdmin);
 const serviceRecords = document.getElementById("serviceRecords");
 const serviceMessage = document.getElementById("serviceMessage");
 const addServiceButton = document.getElementById("addServiceButton");
+const cancelServiceEditButton = document.getElementById("cancelServiceEditButton");
+let editingServiceId = null;
 
 const defaultCategories = [
   { key: "home", name: "Home", order: 1 },
@@ -227,7 +230,28 @@ function renderAdminCategoryRecords() {
       } catch (error) { categoryMessage.textContent = "Category save failed: " + (error.code || error.message || "unknown error"); }
       finally { save.disabled = false; }
     });
-    row.append(label, input, save); categoryRecords.appendChild(row);
+    const toggle = document.createElement("button");
+    toggle.type = "button"; toggle.textContent = category.enabled === false ? "Enable" : "Disable";
+    toggle.addEventListener("click", async () => {
+      try {
+        await updateDoc(doc(db, "categories", category.key), { enabled: category.enabled === false, updatedAt: serverTimestamp() });
+        category.enabled = category.enabled === false; renderAdminCategoryRecords(); renderServiceCategoryOptions();
+        categoryMessage.textContent = "Category status updated.";
+      } catch (error) { categoryMessage.textContent = "Category update failed: " + (error.code || error.message); }
+    });
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.textContent = "Remove";
+    remove.addEventListener("click", async () => {
+      if (!confirm("Permanently remove this category?")) return;
+      try {
+        const services = await getDocs(collection(db, "services"));
+        if (services.docs.some(d => (d.data().categoryKey || "") === category.key)) throw new Error("Reassign services in this category before removing it.");
+        await deleteDoc(doc(db, "categories", category.key));
+        adminCategories = adminCategories.filter(c => c.key !== category.key);
+        renderAdminCategoryRecords(); renderServiceCategoryOptions(); categoryMessage.textContent = "Category removed.";
+      } catch (error) { categoryMessage.textContent = "Category removal failed: " + (error.code || error.message); }
+    });
+    row.append(label, input, save, toggle, remove); categoryRecords.appendChild(row);
   });
 }
 
@@ -335,86 +359,52 @@ async function loadAdminBookings() {
   }
 }
 
+function resetServiceForm() {
+  editingServiceId = null;
+  ["serviceName","serviceDescription","servicePrice","serviceImage"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("serviceCategory").value = "";
+  document.getElementById("servicePricingType").value = "Fixed Price";
+  addServiceButton.textContent = "Add Service"; cancelServiceEditButton.hidden = true;
+}
+cancelServiceEditButton.addEventListener("click", resetServiceForm);
 async function loadAdminServices() {
   serviceMessage.textContent = "Loading services...";
   try {
-    const snapshot = await getDocs(collection(db, "services"));
-    serviceRecords.innerHTML = "";
-    snapshot.forEach((serviceDoc) => {
-      const item = serviceDoc.data();
-      const row = document.createElement("div");
-      row.className = "item";
-      const title = document.createElement("strong");
-      title.textContent = item.name || "Unnamed service";
-      const details = document.createElement("p");
-      details.textContent = (item.category || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.enabled === false ? "Disabled" : "Enabled");
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.textContent = item.enabled === false ? "Enable" : "Disable";
-      toggle.addEventListener("click", async () => {
-        toggle.disabled = true;
-        try {
-          await updateDoc(doc(db, "services", serviceDoc.id), { enabled: item.enabled === false });
-          await loadAdminServices();
-        } catch (error) {
-          serviceMessage.textContent = error.code || error.message || "Could not update service.";
-          toggle.disabled = false;
-        }
-      });
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
-      remove.style.marginLeft = "8px";
-      remove.addEventListener("click", async () => {
-        if (!confirm("Remove this service?")) return;
-        remove.disabled = true;
-        try {
-          await deleteDoc(doc(db, "services", serviceDoc.id));
-          await loadAdminServices();
-        } catch (error) {
-          serviceMessage.textContent = error.code || error.message || "Could not remove service.";
-          remove.disabled = false;
-        }
-      });
-      row.append(title, details, toggle, remove);
-      serviceRecords.appendChild(row);
+    const snapshot = await getDocs(collection(db, "services")); serviceRecords.innerHTML = "";
+    if (snapshot.empty) serviceRecords.textContent = "No services found. Add your first service above.";
+    snapshot.forEach(serviceDoc => {
+      const item = serviceDoc.data(), row = document.createElement("div"); row.className = "item";
+      if (item.image) { const img = document.createElement("img"); img.src = item.image; img.alt = item.name || "Service photo"; img.style.cssText = "width:100%;max-width:180px;height:110px;object-fit:cover;border-radius:8px"; row.appendChild(img); }
+      const title = document.createElement("strong"); title.textContent = item.name || "Unnamed service";
+      const details = document.createElement("p"); details.textContent = (item.category || item.categoryKey || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.pricingType || "Fixed Price") + " · " + (item.enabled === false ? "Disabled" : "Enabled");
+      const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
+      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; document.getElementById("servicePricingType").value = item.pricingType || "Fixed Price"; document.getElementById("serviceImage").value = ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
+      const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = item.enabled === false ? "Enable" : "Disable";
+      toggle.addEventListener("click", async () => { try { await updateDoc(doc(db, "services", serviceDoc.id), { enabled: item.enabled === false, updatedAt: serverTimestamp() }); await loadAdminServices(); } catch (error) { serviceMessage.textContent = error.code || error.message; } });
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
+      remove.addEventListener("click", async () => { if (!confirm("Permanently remove this service?")) return; try { await deleteDoc(doc(db, "services", serviceDoc.id)); if (editingServiceId === serviceDoc.id) resetServiceForm(); await loadAdminServices(); } catch (error) { serviceMessage.textContent = error.code || error.message; } });
+      row.append(title, details, edit, toggle, remove); serviceRecords.appendChild(row);
     });
     serviceMessage.textContent = snapshot.size + " service(s) loaded from Firestore.";
-  } catch (error) {
-    serviceMessage.textContent = "Firestore read failed: " + (error.code || error.message || "unknown error");
-  }
+  } catch (error) { serviceMessage.textContent = "Firestore read failed: " + (error.code || error.message || "unknown error"); }
 }
-
 addServiceButton.addEventListener("click", async () => {
-  const name = document.getElementById("serviceName").value.trim();
-  const categoryKey = document.getElementById("serviceCategory").value;
-  const category = adminCategories.find(item => item.key === categoryKey)?.name || "";
-  const description = document.getElementById("serviceDescription").value.trim();
-  const price = Number(document.getElementById("servicePrice").value);
-  const pricingType = document.getElementById("servicePricingType").value;
-  if (!categoryKey || !name || !Number.isFinite(price) || price < 0) {
-    serviceMessage.textContent = "Select a category, enter a service name and a valid price.";
-    return;
-  }
-  addServiceButton.disabled = true;
-  serviceMessage.textContent = "Saving service...";
+  const name = document.getElementById("serviceName").value.trim(), categoryKey = document.getElementById("serviceCategory").value;
+  const category = adminCategories.find(item => item.key === categoryKey)?.name || "", description = document.getElementById("serviceDescription").value.trim();
+  const priceInput = document.getElementById("servicePrice"), price = Number(priceInput.value), pricingType = document.getElementById("servicePricingType").value;
+  const photoFile = document.getElementById("serviceImage").files?.[0];
+  if (!categoryKey || !name || priceInput.value === "" || !Number.isFinite(price) || price < 0) { serviceMessage.textContent = "Select a category, enter a service name and a valid price."; return; }
+  addServiceButton.disabled = true; serviceMessage.textContent = "Saving service...";
   try {
-    await addDoc(collection(db, "services"), {
-      name, category, categoryKey, description, price, pricingType, enabled: true,
-      icon: "🧹", image: "", createdAt: serverTimestamp()
-    });
-    document.getElementById("serviceName").value = "";
-    document.getElementById("serviceCategory").value = "";
-    document.getElementById("serviceDescription").value = "";
-    document.getElementById("servicePrice").value = "";
-    await loadAdminServices();
-  } catch (error) {
-    serviceMessage.textContent = "Firestore write failed: " + (error.code || error.message || "unknown error");
-  } finally {
-    addServiceButton.disabled = false;
-  }
+    let old = null;
+    if (editingServiceId) { const snap = await getDocs(collection(db, "services")); old = snap.docs.find(d => d.id === editingServiceId)?.data() || null; if (!old) throw new Error("Service no longer exists. Refresh the page."); }
+    const image = photoFile ? await compressBannerImage(photoFile) : (old?.image || "");
+    const data = { name, category, categoryKey, description, price, pricingType, image, enabled: old?.enabled !== false, updatedAt: serverTimestamp() };
+    if (editingServiceId) await updateDoc(doc(db, "services", editingServiceId), data); else await addDoc(collection(db, "services"), { ...data, icon: "🧹", createdAt: serverTimestamp() });
+    resetServiceForm(); await loadAdminServices(); serviceMessage.textContent = "Service saved successfully.";
+  } catch (error) { serviceMessage.textContent = "Firestore save failed: " + (error.code || error.message || "unknown error"); }
+  finally { addServiceButton.disabled = false; }
 });
-
 
 const bannerMessage = document.getElementById("bannerMessage");
 const saveBannersButton = document.getElementById("saveBannersButton");
