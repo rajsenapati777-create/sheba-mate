@@ -345,6 +345,13 @@ function renderServices(){
  '<option value="">Select Service</option>'+services.map(s=>
  `<option value="${escapeHTML(s.name)} - ₹${Number(s.price)||0}">${escapeHTML(s.name)} - ₹${Number(s.price)||0}</option>`).join("");
 }
+function chooseService(index){
+ const service=services[index];
+ if(!service)return;
+ const select=document.getElementById("serviceChoice");
+ select.value=service.name+" - ₹"+(Number(service.price)||0);
+ document.getElementById("booking").scrollIntoView({behavior:"smooth",block:"start"});
+}
 function openServiceDetails(index){
  const s=services[index];
  if(!s)return;
@@ -403,6 +410,9 @@ button.disabled=true; message.textContent="Sending your booking...";
 try{
  const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:serverTimestamp()};
  const saved=await addDoc(collection(window.shebaMateFirebase.db,"bookings"),booking);
+  const localOrders=load("sm2_orders",[]);
+  localOrders.push({...booking,id:saved.id});
+  localStorage.setItem("sm2_orders",JSON.stringify(localOrders));
  message.textContent="Booking submitted successfully. Reference: "+saved.id;
  document.getElementById("ordersPhone").value=booking.phone; this.reset();
 }catch(error){console.error("Booking submission failed",error);message.textContent="Booking failed: "+(error.code||"Please try again.");}
