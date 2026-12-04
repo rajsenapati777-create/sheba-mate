@@ -150,7 +150,7 @@ button{cursor:pointer}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
   authDomain: "shebamate.firebaseapp.com",
@@ -165,6 +165,17 @@ try {
   const db = getFirestore(app);
   window.shebaMateFirebase = { app, db };
   window.shebaMateFirebaseStatus = "connecting";
+  onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
+    const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(b => b.position === "top" && b.image)
+      .sort((x, y) => (Number(x.order) || 0) - (Number(y.order) || 0)).slice(0, 4);
+    if (top.length) banners = top.map(b => ({ title: "", image: b.image }));
+    const bottom = bannerSnapshot.docs.find(d => d.id === "bottom");
+    if (bottom && bottom.data().image) adImage = bottom.data().image;
+    renderBanners();
+    renderAds();
+  }, (error) => console.error("ShebaMate banner listener failed", error));
+
   onSnapshot(collection(db, "services"), (servicesSnapshot) => {
     const liveServices = servicesSnapshot.docs
       .map((serviceDoc) => ({ id: serviceDoc.id, ...serviceDoc.data() }))
@@ -284,25 +295,19 @@ renderAds();
 document.getElementById("tickerText").textContent=ticker;
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
-document.getElementById("bookingForm").addEventListener("submit",function(e){
+document.getElementById("bookingForm").addEventListener("submit", async function(e){
 e.preventDefault();
-let orders=load("sm2_orders",[]);
-orders.push({
-id:"SM"+Date.now(),
-name:document.getElementById("customer").value.trim(),
-phone:document.getElementById("phone").value.trim(),
-service:document.getElementById("serviceChoice").value,
-date:document.getElementById("date").value,
-time:document.getElementById("time").value,
-address:document.getElementById("address").value.trim(),
-extra:document.getElementById("extra").value.trim(),
-status:"Pending",
-createdAt:new Date().toISOString()
-});
-localStorage.setItem("sm2_orders",JSON.stringify(orders));
-document.getElementById("bookingMessage").textContent="✅ Booking saved in this Preview! Open My Orders to view it.";
-document.getElementById("ordersPhone").value=document.getElementById("phone").value.trim();
-this.reset();
+const message=document.getElementById("bookingMessage");
+const button=this.querySelector("button");
+if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent. Please check your connection.";return;}
+button.disabled=true; message.textContent="Sending your booking...";
+try{
+ const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:serverTimestamp()};
+ const saved=await addDoc(collection(window.shebaMateFirebase.db,"bookings"),booking);
+ message.textContent="Booking submitted successfully. Reference: "+saved.id;
+ document.getElementById("ordersPhone").value=booking.phone; this.reset();
+}catch(error){console.error("Booking submission failed",error);message.textContent="Booking failed: "+(error.code||"Please try again.");}
+finally{button.disabled=false;}
 });
 function showMyOrders(){
 let phone=document.getElementById("ordersPhone").value.trim();
