@@ -343,7 +343,7 @@ function renderServices(){
      <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
      <span class="price">₹${Number(s.price)||0}</span>
      <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
-    </div>`).join("");.join("");
+    </div>`).join("");
  }
  document.getElementById("serviceChoice").innerHTML=
  '<option value="">Select Service</option>'+services.map(s=>
