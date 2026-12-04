@@ -79,6 +79,16 @@ small{color:#68758b}
 <label>Price (₹)</label><input id="servicePrice" type="number" min="0" placeholder="Enter price">
 <label>Pricing Type</label>
 <select id="servicePricingType"><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
+<label>Price-changing Options (maximum 3)</label>
+<div class="grid">
+  <div><small>Option 1 name</small><input id="serviceOptionName1" maxlength="50" placeholder="e.g. 500 Litres"></div>
+  <div><small>Option 1 price (₹)</small><input id="serviceOptionPrice1" type="number" min="0" placeholder="e.g. 350"></div>
+  <div><small>Option 2 name</small><input id="serviceOptionName2" maxlength="50" placeholder="e.g. 1000 Litres"></div>
+  <div><small>Option 2 price (₹)</small><input id="serviceOptionPrice2" type="number" min="0" placeholder="e.g. 500"></div>
+  <div><small>Option 3 name</small><input id="serviceOptionName3" maxlength="50" placeholder="e.g. 2000 Litres"></div>
+  <div><small>Option 3 price (₹)</small><input id="serviceOptionPrice3" type="number" min="0" placeholder="e.g. 750"></div>
+</div>
+<p><small>Each option price is the final price for that option. Leave both fields empty if you do not need that option.</small></p>
 <label>Service Photo (phone gallery)</label><input id="serviceImage" type="file" accept="image/*">
 <button id="addServiceButton" type="button">Add Service</button><button id="cancelServiceEditButton" type="button" hidden>Cancel Edit</button>
 <button id="loadDefaultServicesButton" type="button">Load Previous Default Services</button>
@@ -366,6 +376,7 @@ function resetServiceForm() {
   ["serviceName","serviceDescription","servicePrice","serviceImage"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("serviceCategory").value = "";
   document.getElementById("servicePricingType").value = "Fixed Price";
+  for (let i = 1; i <= 3; i++) { document.getElementById("serviceOptionName" + i).value = ""; document.getElementById("serviceOptionPrice" + i).value = ""; }
   addServiceButton.textContent = "Add Service"; cancelServiceEditButton.hidden = true;
 }
 cancelServiceEditButton.addEventListener("click", resetServiceForm);
@@ -380,7 +391,7 @@ async function loadAdminServices() {
       const title = document.createElement("strong"); title.textContent = item.name || "Unnamed service";
       const details = document.createElement("p"); details.textContent = (item.category || item.categoryKey || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.pricingType || "Fixed Price") + " · " + (item.enabled === false ? "Disabled" : "Enabled");
       const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
-      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; document.getElementById("servicePricingType").value = item.pricingType || "Fixed Price"; document.getElementById("serviceImage").value = ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
+      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; document.getElementById("servicePricingType").value = item.pricingType || "Fixed Price"; for (let i = 1; i <= 3; i++) { const option = (Array.isArray(item.options) ? item.options : [])[i - 1] || {}; document.getElementById("serviceOptionName" + i).value = option.name || ""; document.getElementById("serviceOptionPrice" + i).value = option.price ?? ""; } document.getElementById("serviceImage").value = ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
       const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = item.enabled === false ? "Enable" : "Disable";
       toggle.addEventListener("click", async () => { try { await updateDoc(doc(db, "services", serviceDoc.id), { enabled: item.enabled === false, updatedAt: serverTimestamp() }); await loadAdminServices(); } catch (error) { serviceMessage.textContent = error.code || error.message; } });
       const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
@@ -435,12 +446,23 @@ addServiceButton.addEventListener("click", async () => {
   const priceInput = document.getElementById("servicePrice"), price = Number(priceInput.value), pricingType = document.getElementById("servicePricingType").value;
   const photoFile = document.getElementById("serviceImage").files?.[0];
   if (!categoryKey || !name || priceInput.value === "" || !Number.isFinite(price) || price < 0) { serviceMessage.textContent = "Select a category, enter a service name and a valid price."; return; }
+  const options = [];
+  for (let i = 1; i <= 3; i++) {
+    const optionName = document.getElementById("serviceOptionName" + i).value.trim();
+    const optionPriceText = document.getElementById("serviceOptionPrice" + i).value;
+    if (!optionName && optionPriceText === "") continue;
+    const optionPrice = Number(optionPriceText);
+    if (!optionName || optionPriceText === "" || !Number.isFinite(optionPrice) || optionPrice < 0) {
+      serviceMessage.textContent = "For each price option, enter both its name and a valid price."; return;
+    }
+    options.push({ name: optionName, price: optionPrice });
+  }
   addServiceButton.disabled = true; serviceMessage.textContent = "Saving service...";
   try {
     let old = null;
     if (editingServiceId) { const snap = await getDocs(collection(db, "services")); old = snap.docs.find(d => d.id === editingServiceId)?.data() || null; if (!old) throw new Error("Service no longer exists. Refresh the page."); }
     const image = photoFile ? await compressBannerImage(photoFile) : (old?.image || "");
-    const data = { name, category, categoryKey, description, price, pricingType, image, enabled: old?.enabled !== false, updatedAt: serverTimestamp() };
+    const data = { name, category, categoryKey, description, price, pricingType, options, image, enabled: old?.enabled !== false, updatedAt: serverTimestamp() };
     if (editingServiceId) await updateDoc(doc(db, "services", editingServiceId), data); else await addDoc(collection(db, "services"), { ...data, icon: "🧹", createdAt: serverTimestamp() });
     resetServiceForm(); await loadAdminServices(); serviceMessage.textContent = "Service saved successfully.";
   } catch (error) { serviceMessage.textContent = "Firestore save failed: " + (error.code || error.message || "unknown error"); }
