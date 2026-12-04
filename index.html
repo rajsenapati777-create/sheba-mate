@@ -297,18 +297,26 @@ const categoryKeywords = {
  other:["coconut","climb","other"]
 };
 function normalizeCategoryValue(value){
-  return String(value||"").trim().toLowerCase().replace(/&/g,"and").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  return String(value||"").trim().toLowerCase()
+    .replace(/&/g,"and")
+    .replace(/[^\u0980-\u09FFa-z0-9]+/gi," ")
+    .trim();
  }
  function getFilteredServices(){
   if(!activeCategory) return services.map((service,index)=>({service,index}));
   const selected=categories.find(category=>category.key===activeCategory);
   const key=normalizeCategoryValue(activeCategory);
   const selectedName=normalizeCategoryValue(selected?.name);
-  const terms=[...(categoryKeywords[activeCategory]||[]),activeCategory,selected?.name||""].map(normalizeCategoryValue).filter(Boolean);
+  const aliases=(categoryKeywords[activeCategory]||[]).map(normalizeCategoryValue);
   return services.map((service,index)=>({service,index})).filter(({service})=>{
    const categoryText=normalizeCategoryValue(service.category);
+   if(categoryText){
+    return categoryText===key || categoryText===selectedName ||
+      categoryText.startsWith(key+" ") ||
+      (selectedName && categoryText.startsWith(selectedName+" "));
+   }
    const nameText=normalizeCategoryValue(service.name);
-   return categoryText===key||categoryText===selectedName||terms.some(term=>categoryText.includes(term)||nameText.includes(term));
+   return aliases.some(alias=>alias && nameText.includes(alias));
   });
  }
  function renderCategoryButtons(){
