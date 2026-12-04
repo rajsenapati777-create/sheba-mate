@@ -101,14 +101,14 @@ button{cursor:pointer}
 <div class="ticker"><span id="tickerText">✨ Welcome to ShebaMate | Book Your Home Service Today | Quality Service at Your Doorstep ✨</span></div>
 <h2>Our Categories</h2>
 <div class="categories">
-<div class="cat"><b>🏠</b>Home</div>
-<div class="cat"><b>🎉</b>Festival</div>
-<div class="cat"><b>🧹</b>Cleaning</div>
-<div class="cat"><b>🎨</b>Painter</div>
-<div class="cat"><b>🚘</b>Vehicle</div>
-<div class="cat"><b>🌴</b>Other</div>
+<button type="button" class="cat" onclick="filterCategory('Home')"><b>🏠</b>Home</button>
+<button type="button" class="cat" onclick="filterCategory('Festival')"><b>🎉</b>Festival</button>
+<button type="button" class="cat" onclick="filterCategory('Cleaning')"><b>🧹</b>Cleaning</button>
+<button type="button" class="cat" onclick="filterCategory('Painter')"><b>🎨</b>Painter</button>
+<button type="button" class="cat" onclick="filterCategory('Vehicle')"><b>🚘</b>Vehicle</button>
+<button type="button" class="cat" onclick="filterCategory('Other')"><b>🌴</b>Other</button>
 </div>
-<h2>Our Services</h2>
+<h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
 <div class="ad" id="adBanner">📢 Special Offers – Book Your Service Today!</div>
 <button class="support" onclick="support()">🟢 WhatsApp Support</button>
@@ -264,6 +264,36 @@ document.getElementById("dots").innerHTML=banners.map((x,i)=>
 function nextBanner(){current=(current+1)%banners.length;renderBanners()}
 setInterval(nextBanner,4000);
 renderBanners();
+let activeCategory = "";
+function filterCategory(category){
+ activeCategory = activeCategory === category ? "" : category;
+ const key = activeCategory.toLowerCase();
+ const keywords = {
+  home:["home","bathroom","kitchen","water tank","toilet"],
+  festival:["festival","event","decoration"],
+  cleaning:["clean","wash","tank","toilet"],
+  painter:["paint"],
+  vehicle:["bike","car","vehicle"],
+  other:["coconut","climb","other"]
+ };
+ const terms = keywords[key] || [key];
+ const filtered = activeCategory ? services.filter(s => {
+  const categoryText = String(s.category || "").toLowerCase();
+  const nameText = String(s.name || "").toLowerCase();
+  return terms.some(term => categoryText.includes(term) || nameText.includes(term));
+ }) : services;
+ document.getElementById("servicesHeading").textContent = activeCategory ? activeCategory + " Services" : "Our Services";
+ const container = document.getElementById("services");
+ if(activeCategory && !filtered.length){
+  container.innerHTML = '<p class="empty">No services in this category yet.</p>';
+ } else {
+  container.innerHTML = filtered.map(s => {
+   const i = services.indexOf(s);
+   return `<div class="card"><div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div><div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p><span class="price">₹${Number(s.price)||0}</span><button class="add" onclick="chooseService(${i})">+</button></div></div>`;
+  }).join("");
+ }
+ document.getElementById("services").scrollIntoView({behavior:"smooth",block:"start"});
+}
 function renderServices(){
 document.getElementById("services").innerHTML=services.map((s,i)=>`
 <div class="card">
