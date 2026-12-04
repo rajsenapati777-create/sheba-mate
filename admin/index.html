@@ -84,11 +84,7 @@ small{color:#68758b}
 </section>
 <section id="bookings">
 <h3>Bookings & Orders</h3>
-<div class="item">Customer name · Mobile · Service · Options · Price</div>
-<div class="item">Booking date & time · Service area · Full address</div>
-<label>Update Booking Status</label>
-<select><option>Pending</option><option>Accepted</option><option>In Progress</option><option>Completed</option><option>Cancelled</option></select>
-<button type="button">Update Status</button>
+<div id="bookingRecords"><small>Loading customer bookings...</small></div>
 </section>
 <section id="locations">
 <h3>Service Location Management</h3>
@@ -124,7 +120,7 @@ small{color:#68758b}
 <h3>Admin Settings</h3>
 <p>Signed in as the authorised administrator.</p>
 </section>
-<p><small>Admin sign-in is connected to Firebase Authentication. Database, image storage and live customer synchronization are not connected yet.</small></p>
+<p><small>Admin sign-in uses Firebase Authentication. Services, banners and customer bookings are read and managed through Firestore. Firestore security rules must allow public booking creation and authorised admin reads/updates.</small></p>
 </main>
 </div>
 
@@ -162,7 +158,7 @@ function showAdmin(user) {
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
   loginScreen.hidden = !!authorised;
   adminApp.hidden = !authorised;
-  if (authorised) loadAdminServices();
+  if (authorised) { loadAdminServices(); loadAdminBookings(); }
   if (user && !authorised) signOut(auth);
 }
 
@@ -171,6 +167,62 @@ onAuthStateChanged(auth, showAdmin);
 const serviceRecords = document.getElementById("serviceRecords");
 const serviceMessage = document.getElementById("serviceMessage");
 const addServiceButton = document.getElementById("addServiceButton");
+
+async function loadAdminBookings() {
+  const container = document.getElementById("bookingRecords");
+  container.textContent = "Loading customer bookings...";
+  try {
+    const snapshot = await getDocs(collection(db, "bookings"));
+    container.innerHTML = "";
+    if (snapshot.empty) {
+      container.textContent = "No customer bookings received yet.";
+      return;
+    }
+    const docs = snapshot.docs.slice().sort((x, y) =>
+      (y.data().createdAt?.seconds || 0) - (x.data().createdAt?.seconds || 0)
+    );
+    docs.forEach((bookingDoc) => {
+      const item = bookingDoc.data();
+      const row = document.createElement("div");
+      row.className = "item";
+      const details = document.createElement("p");
+      details.textContent = [
+        "Booking ID: " + bookingDoc.id,
+        item.name, item.phone, item.service, item.date, item.time, item.address, item.extra
+      ].filter(Boolean).join(" · ");
+      const status = document.createElement("select");
+      ["Pending", "Accepted", "In Progress", "Completed", "Cancelled"].forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        status.appendChild(option);
+      });
+      status.value = item.status || "Pending";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = "Update Status";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        save.textContent = "Saving...";
+        try {
+          await updateDoc(doc(db, "bookings", bookingDoc.id), {
+            status: status.value, updatedAt: serverTimestamp()
+          });
+          save.textContent = "Updated";
+        } catch (error) {
+          save.textContent = "Retry";
+          serviceMessage.textContent = "Booking update failed: " + (error.code || error.message || "unknown error");
+        } finally {
+          save.disabled = false;
+        }
+      });
+      row.append(details, status, save);
+      container.appendChild(row);
+    });
+  } catch (error) {
+    container.textContent = "Could not load bookings: " + (error.code || error.message || "unknown error");
+  }
+}
 
 async function loadAdminServices() {
   serviceMessage.textContent = "Loading services...";
