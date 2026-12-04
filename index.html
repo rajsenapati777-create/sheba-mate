@@ -102,13 +102,13 @@ button{cursor:pointer}
 <div class="dots" id="dots"></div>
 <div class="ticker"><span id="tickerText">✨ Welcome to ShebaMate | Book Your Home Service Today | Quality Service at Your Doorstep ✨</span></div>
 <h2>Our Categories</h2>
-<div class="categories">
-<button type="button" class="cat" onclick="filterCategory('Home')"><b>🏠</b>Home</button>
-<button type="button" class="cat" onclick="filterCategory('Festival')"><b>🎉</b>Festival</button>
-<button type="button" class="cat" onclick="filterCategory('Cleaning')"><b>🧹</b>Cleaning</button>
-<button type="button" class="cat" onclick="filterCategory('Painter')"><b>🎨</b>Painter</button>
-<button type="button" class="cat" onclick="filterCategory('Vehicle')"><b>🚘</b>Vehicle</button>
-<button type="button" class="cat" onclick="filterCategory('Other')"><b>🌴</b>Other</button>
+<div class="categories" id="categoryButtons">
+<button type="button" class="cat" onclick="filterCategory('home')"><b>🏠</b>Home</button>
+<button type="button" class="cat" onclick="filterCategory('festival')"><b>🎉</b>Festival</button>
+<button type="button" class="cat" onclick="filterCategory('cleaning')"><b>🧹</b>Cleaning</button>
+<button type="button" class="cat" onclick="filterCategory('painter')"><b>🎨</b>Painter</button>
+<button type="button" class="cat" onclick="filterCategory('vehicle')"><b>🚘</b>Vehicle</button>
+<button type="button" class="cat" onclick="filterCategory('other')"><b>🌴</b>Other</button>
 </div>
 <h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
@@ -178,6 +178,11 @@ try {
     renderBanners();
     renderAds();
   }, (error) => console.error("ShebaMate banner listener failed", error));
+
+  onSnapshot(collection(db, "categories"), (categorySnapshot) => {
+    const categories = categorySnapshot.docs.map(d => ({ key: d.id, name: d.data().name || d.id, enabled: d.data().enabled !== false, order: Number(d.data().order) || 0 })).filter(category => category.enabled).sort((x, y) => x.order - y.order);
+    window.dispatchEvent(new CustomEvent("shebaMateCategoriesLoaded", { detail: categories }));
+  }, (error) => console.error("ShebaMate categories listener failed", error));
 
   onSnapshot(collection(db, "services"), (servicesSnapshot) => {
     const liveServices = servicesSnapshot.docs
@@ -271,6 +276,18 @@ function nextBanner(){current=(current+1)%banners.length;renderBanners()}
 setInterval(nextBanner,4000);
 renderBanners();
 let activeCategory = "";
+let categories = [
+ {key:"home",name:"Home",order:1},{key:"festival",name:"Festival",order:2},
+ {key:"cleaning",name:"Cleaning",order:3},{key:"painter",name:"Painter",order:4},
+ {key:"vehicle",name:"Vehicle",order:5},{key:"other",name:"Other",order:6}
+];
+window.addEventListener("shebaMateCategoriesLoaded", event => {
+ if (!Array.isArray(event.detail) || !event.detail.length) return;
+ categories = event.detail;
+ renderCategoryButtons();
+ const active = categories.find(category => category.key === activeCategory);
+ document.getElementById("servicesHeading").textContent = active ? active.name + " Services" : "Our Services";
+});
 const categoryKeywords = {
  home:["home","bathroom","kitchen","water tank","toilet"],
  festival:["festival","event","decoration"],
@@ -289,16 +306,22 @@ function getFilteredServices(){
   return terms.some(term=>categoryText.includes(term)||nameText.includes(term));
  });
 }
+function renderCategoryButtons(){
+ const container=document.getElementById("categoryButtons");
+ if(!container)return;
+ const icons={home:"🏠",festival:"🎉",cleaning:"🧹",painter:"🎨",vehicle:"🚘",other:"🌴"};
+ container.innerHTML=categories.map(category=>'<button type="button" class="cat" aria-pressed="'+(activeCategory===category.key)+'" onclick="filterCategory(\''+escapeHTML(category.key)+'\')"><b>'+(icons[category.key]||"▦")+'</b>'+escapeHTML(category.name)+'</button>').join("");
+}
 function filterCategory(category){
  activeCategory=activeCategory===category?"":category;
- document.getElementById("servicesHeading").textContent=activeCategory?activeCategory+" Services":"Our Services";
- document.querySelectorAll(".cat").forEach(button=>{
-  button.setAttribute("aria-pressed",String(button.textContent.trim().toLowerCase().includes(activeCategory.toLowerCase())&&!!activeCategory));
- });
+ const selected=categories.find(item=>item.key===activeCategory);
+ document.getElementById("servicesHeading").textContent=selected?selected.name+" Services":"Our Services";
+ renderCategoryButtons();
  renderServices();
  document.getElementById("services").scrollIntoView({behavior:"smooth",block:"start"});
 }
 window.filterCategory=filterCategory;
+renderCategoryButtons();
 function renderServices(){
  const container=document.getElementById("services");
  const visible=getFilteredServices();
