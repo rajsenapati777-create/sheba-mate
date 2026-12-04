@@ -81,6 +81,8 @@ small{color:#68758b}
 <select id="servicePricingType"><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
 <label>Service Photo (phone gallery)</label><input id="serviceImage" type="file" accept="image/*">
 <button id="addServiceButton" type="button">Add Service</button><button id="cancelServiceEditButton" type="button" hidden>Cancel Edit</button>
+<button id="loadDefaultServicesButton" type="button">Load Previous Default Services</button>
+<p><small>Use this once only when the Firestore services collection is empty. Existing services will never be overwritten.</small></p>
 <p id="serviceMessage" role="status"></p>
 <div id="serviceRecords"></div>
 </section>
@@ -388,6 +390,45 @@ async function loadAdminServices() {
     serviceMessage.textContent = snapshot.size + " service(s) loaded from Firestore.";
   } catch (error) { serviceMessage.textContent = "Firestore read failed: " + (error.code || error.message || "unknown error"); }
 }
+const loadDefaultServicesButton = document.getElementById("loadDefaultServicesButton");
+const previousDefaultServices = [
+  { name: "Home Cleaning", categoryKey: "home", description: "Home cleaning service.", price: 250 },
+  { name: "Bathroom Cleaning", categoryKey: "cleaning", description: "Bathroom cleaning service.", price: 250 },
+  { name: "Kitchen Cleaning", categoryKey: "cleaning", description: "Kitchen cleaning service.", price: 250 },
+  { name: "Water Tank Cleaning", categoryKey: "cleaning", description: "Water tank cleaning service.", price: 250 },
+  { name: "Toilet Cleaning", categoryKey: "cleaning", description: "Toilet cleaning service.", price: 250 },
+  { name: "Painter", categoryKey: "painter", description: "Painting service.", price: 599 },
+  { name: "Coconut Climber", categoryKey: "other", description: "Coconut tree climbing service.", price: 99 },
+  { name: "Bike Wash", categoryKey: "vehicle", description: "Bike washing service.", price: 100 },
+  { name: "Car Wash", categoryKey: "vehicle", description: "Car wash service. Vacuum cleaning is not included.", price: 200 }
+];
+loadDefaultServicesButton.addEventListener("click", async () => {
+  if (!confirm("Load the 9 previously listed default services? This works only when Firestore has no services. You can edit them later.")) return;
+  loadDefaultServicesButton.disabled = true;
+  serviceMessage.textContent = "Checking Firestore before adding default services...";
+  try {
+    const existing = await getDocs(collection(db, "services"));
+    if (!existing.empty) {
+      serviceMessage.textContent = "Services already exist. Nothing was added or changed.";
+      return;
+    }
+    for (const item of previousDefaultServices) {
+      const category = adminCategories.find(c => c.key === item.categoryKey);
+      if (!category || category.enabled === false) throw new Error("Enable the " + item.categoryKey + " category before loading default services.");
+      await addDoc(collection(db, "services"), {
+        ...item, category: category.name, pricingType: "Fixed Price",
+        enabled: true, icon: "🧹", image: "", createdAt: serverTimestamp()
+      });
+    }
+    await loadAdminServices();
+    serviceMessage.textContent = "9 default services added successfully. You can now edit their names, prices, descriptions and photos here.";
+  } catch (error) {
+    serviceMessage.textContent = "Default services could not be fully added: " + (error.code || error.message || "unknown error") + ". Check the list before retrying to avoid duplicates.";
+  } finally {
+    loadDefaultServicesButton.disabled = false;
+  }
+});
+
 addServiceButton.addEventListener("click", async () => {
   const name = document.getElementById("serviceName").value.trim(), categoryKey = document.getElementById("serviceCategory").value;
   const category = adminCategories.find(item => item.key === categoryKey)?.name || "", description = document.getElementById("serviceDescription").value.trim();
