@@ -100,13 +100,15 @@ small{color:#68758b}
 <section id="banners">
 <h3>Banner Management</h3>
 <p>Top rotating banners — 4 images</p>
-<div class="item">Banner 1 <input type="file" accept="image/*"></div>
-<div class="item">Banner 2 <input type="file" accept="image/*"></div>
-<div class="item">Banner 3 <input type="file" accept="image/*"></div>
-<div class="item">Banner 4 <input type="file" accept="image/*"></div>
+<div class="item">Banner 1 <input id="topBanner1" type="file" accept="image/*"></div>
+<div class="item">Banner 2 <input id="topBanner2" type="file" accept="image/*"></div>
+<div class="item">Banner 3 <input id="topBanner3" type="file" accept="image/*"></div>
+<div class="item">Banner 4 <input id="topBanner4" type="file" accept="image/*"></div>
 <p>Bottom Banner</p>
-<input type="file" accept="image/*">
-<small>Images will be uploaded directly from your phone gallery.</small>
+<input id="bottomBanner" type="file" accept="image/*">
+<button id="saveBannersButton" type="button">Save Banners</button>
+<p id="bannerMessage" role="status"></p>
+<small>Choose images from your phone gallery. Images are compressed and saved in Firestore (not Firebase Storage); each image is limited to fit Firestore's document size limit.</small>
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
@@ -132,7 +134,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp
+  getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -249,6 +251,69 @@ addServiceButton.addEventListener("click", async () => {
   }
 });
 
+
+const bannerMessage = document.getElementById("bannerMessage");
+const saveBannersButton = document.getElementById("saveBannersButton");
+
+async function compressBannerImage(file) {
+  if (!file || !file.type.startsWith("image/")) throw new Error("Please choose a valid image.");
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  let scale = Math.min(1, 1280 / bitmap.width, 900 / bitmap.height);
+  let dataUrl = "";
+  for (let resize = 0; resize < 5; resize++) {
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (let quality = 0.78; quality >= 0.42; quality -= 0.09) {
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+      if (dataUrl.length <= 820000) {
+        bitmap.close();
+        return dataUrl;
+      }
+    }
+    scale *= 0.78;
+  }
+  bitmap.close();
+  throw new Error("This image is too large even after compression. Please choose a smaller image.");
+}
+
+saveBannersButton.addEventListener("click", async () => {
+  saveBannersButton.disabled = true;
+  bannerMessage.textContent = "Compressing and saving selected banners...";
+  try {
+    const tasks = [];
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById("topBanner" + i);
+      const file = input.files && input.files[0];
+      if (file) tasks.push((async () => {
+        const image = await compressBannerImage(file);
+        await setDoc(doc(db, "banners", "top-" + i), {
+          position: "top", order: i, image, updatedAt: serverTimestamp()
+        });
+      })());
+    }
+    const bottomFile = document.getElementById("bottomBanner").files[0];
+    if (bottomFile) tasks.push((async () => {
+      const image = await compressBannerImage(bottomFile);
+      await setDoc(doc(db, "banners", "bottom"), {
+        position: "bottom", image, updatedAt: serverTimestamp()
+      });
+    })());
+    if (!tasks.length) {
+      bannerMessage.textContent = "Choose at least one banner image first.";
+      return;
+    }
+    await Promise.all(tasks);
+    bannerMessage.textContent = "Selected banners saved to Firestore successfully.";
+  } catch (error) {
+    bannerMessage.textContent = "Banner save failed: " + (error.code || error.message || "unknown error");
+  } finally {
+    saveBannersButton.disabled = false;
+  }
+});
 
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
