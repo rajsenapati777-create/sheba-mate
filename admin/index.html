@@ -72,14 +72,15 @@ small{color:#68758b}
 </section>
 <section id="services">
 <h3>Services & Pricing</h3>
-<label>Service Category</label><input placeholder="e.g. Home Cleaning">
-<label>Service Name</label><input placeholder="Enter service name">
-<label>Description</label><textarea placeholder="Description visible to customers"></textarea>
-<label>Price (₹)</label><input type="number" placeholder="Enter price">
+<label>Service Category</label><input id="serviceCategory" placeholder="e.g. Home Cleaning">
+<label>Service Name</label><input id="serviceName" placeholder="Enter service name">
+<label>Description</label><textarea id="serviceDescription" placeholder="Description visible to customers"></textarea>
+<label>Price (₹)</label><input id="servicePrice" type="number" min="0" placeholder="Enter price">
 <label>Pricing Type</label>
-<select><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
-<button type="button">Add Service</button>
-<div class="item">Service management: Add · Edit · Enable/Disable · Remove</div>
+<select id="servicePricingType"><option>Fixed Price</option><option>Monthly</option><option>Per Minute</option><option>Per Hour</option><option>Percentage</option></select>
+<button id="addServiceButton" type="button">Add Service</button>
+<p id="serviceMessage" role="status"></p>
+<div id="serviceRecords"></div>
 </section>
 <section id="bookings">
 <h3>Bookings & Orders</h3>
@@ -130,6 +131,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+  getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
@@ -145,6 +149,7 @@ const ADMIN_EMAIL = "rajsenapati777@gmail.com";
 const ADMIN_UID = "RBoq3WhdjaUkkOiXu5AaRhHLIU33";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 const loginScreen = document.getElementById("loginScreen");
 const adminApp = document.getElementById("adminApp");
 const loginMessage = document.getElementById("loginMessage");
@@ -155,10 +160,95 @@ function showAdmin(user) {
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
   loginScreen.hidden = !!authorised;
   adminApp.hidden = !authorised;
+  if (authorised) loadAdminServices();
   if (user && !authorised) signOut(auth);
 }
 
 onAuthStateChanged(auth, showAdmin);
+
+const serviceRecords = document.getElementById("serviceRecords");
+const serviceMessage = document.getElementById("serviceMessage");
+const addServiceButton = document.getElementById("addServiceButton");
+
+async function loadAdminServices() {
+  serviceMessage.textContent = "Loading services...";
+  try {
+    const snapshot = await getDocs(collection(db, "services"));
+    serviceRecords.innerHTML = "";
+    snapshot.forEach((serviceDoc) => {
+      const item = serviceDoc.data();
+      const row = document.createElement("div");
+      row.className = "item";
+      const title = document.createElement("strong");
+      title.textContent = item.name || "Unnamed service";
+      const details = document.createElement("p");
+      details.textContent = (item.category || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.enabled === false ? "Disabled" : "Enabled");
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.textContent = item.enabled === false ? "Enable" : "Disable";
+      toggle.addEventListener("click", async () => {
+        toggle.disabled = true;
+        try {
+          await updateDoc(doc(db, "services", serviceDoc.id), { enabled: item.enabled === false });
+          await loadAdminServices();
+        } catch (error) {
+          serviceMessage.textContent = error.code || error.message || "Could not update service.";
+          toggle.disabled = false;
+        }
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.style.marginLeft = "8px";
+      remove.addEventListener("click", async () => {
+        if (!confirm("Remove this service?")) return;
+        remove.disabled = true;
+        try {
+          await deleteDoc(doc(db, "services", serviceDoc.id));
+          await loadAdminServices();
+        } catch (error) {
+          serviceMessage.textContent = error.code || error.message || "Could not remove service.";
+          remove.disabled = false;
+        }
+      });
+      row.append(title, details, toggle, remove);
+      serviceRecords.appendChild(row);
+    });
+    serviceMessage.textContent = snapshot.size + " service(s) loaded from Firestore.";
+  } catch (error) {
+    serviceMessage.textContent = "Firestore read failed: " + (error.code || error.message || "unknown error");
+  }
+}
+
+addServiceButton.addEventListener("click", async () => {
+  const name = document.getElementById("serviceName").value.trim();
+  const category = document.getElementById("serviceCategory").value.trim();
+  const description = document.getElementById("serviceDescription").value.trim();
+  const price = Number(document.getElementById("servicePrice").value);
+  const pricingType = document.getElementById("servicePricingType").value;
+  if (!name || !Number.isFinite(price) || price < 0) {
+    serviceMessage.textContent = "Enter a service name and a valid price.";
+    return;
+  }
+  addServiceButton.disabled = true;
+  serviceMessage.textContent = "Saving service...";
+  try {
+    await addDoc(collection(db, "services"), {
+      name, category, description, price, pricingType, enabled: true,
+      icon: "🧹", image: "", createdAt: serverTimestamp()
+    });
+    document.getElementById("serviceName").value = "";
+    document.getElementById("serviceCategory").value = "";
+    document.getElementById("serviceDescription").value = "";
+    document.getElementById("servicePrice").value = "";
+    await loadAdminServices();
+  } catch (error) {
+    serviceMessage.textContent = "Firestore write failed: " + (error.code || error.message || "unknown error");
+  } finally {
+    addServiceButton.disabled = false;
+  }
+});
+
 
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
