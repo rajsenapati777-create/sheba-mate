@@ -329,7 +329,7 @@ function renderServices(){
   container.innerHTML='<p class="empty">No services in this category yet.</p>';
  }else{
   container.innerHTML=visible.map(({service:s,index:i})=>`
-   <div class="card" role="button" tabindex="0" onclick="openServiceDetails(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openServiceDetails(${i})}">
+   <div class="card" role="button" tabindex="0" onclick="window.openServiceDetails(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.openServiceDetails(${i})}">
     <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
     <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
     <span class="price">₹${Number(s.price)||0}</span>
@@ -350,11 +350,16 @@ function openServiceDetails(index){
   <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
   <p class="price">Price: ₹${Number(s.price)||0}${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
   <button type="button" class="primary" onclick="chooseService(${index});closeServiceDetails()">Book This Service</button>`;
- document.getElementById("serviceDetail").classList.add("open");
+ const detailScreen=document.getElementById("serviceDetail");
+ detailScreen.classList.add("open");
+ detailScreen.style.display="block";
+ detailScreen.scrollTop=0;
  document.body.style.overflow="hidden";
 }
 function closeServiceDetails(){
- document.getElementById("serviceDetail").classList.remove("open");
+ const detailScreen=document.getElementById("serviceDetail");
+ detailScreen.classList.remove("open");
+ detailScreen.style.display="none";
  document.body.style.overflow="";
 }
 window.openServiceDetails=openServiceDetails;
