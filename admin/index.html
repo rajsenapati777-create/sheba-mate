@@ -223,7 +223,7 @@ function renderAdminCategoryRecords() {
       if (!name) { categoryMessage.textContent = "Category name cannot be empty."; return; }
       save.disabled = true;
       try {
-        await setDoc(doc(db, "categories", category.key), { name, order: category.order, enabled: true, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(doc(db, "categories", category.key), { name, order: category.order, enabled: category.enabled !== false, updatedAt: serverTimestamp() }, { merge: true });
         category.name = name;
         renderServiceCategoryOptions();
         categoryMessage.textContent = name + " saved. Customer App will update automatically.";
