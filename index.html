@@ -189,7 +189,7 @@ try {
       .map((serviceDoc) => ({ id: serviceDoc.id, ...serviceDoc.data() }))
       .filter((service) => service.enabled !== false)
       .map((service) => ({
-        id: serviceDoc.id,
+        id: service.id,
         name: service.name || "Service",
         category: service.category || "",
         price: Number(service.price) || 0,
