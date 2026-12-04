@@ -153,7 +153,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
+  getFirestore, collection, getDocs, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -315,11 +315,10 @@ document.getElementById("addCategoryButton").addEventListener("click", async () 
   } finally { button.disabled = false; }
 });
 
-async function loadAdminBookings() {
+function loadAdminBookings() {
   const container = document.getElementById("bookingRecords");
   container.textContent = "Loading customer bookings...";
-  try {
-    const snapshot = await getDocs(collection(db, "bookings"));
+  onSnapshot(collection(db, "bookings"), (snapshot) => {
     container.innerHTML = "";
     if (snapshot.empty) {
       container.textContent = "No customer bookings received yet.";
@@ -366,9 +365,9 @@ async function loadAdminBookings() {
       row.append(details, status, save);
       container.appendChild(row);
     });
-  } catch (error) {
+  }, (error) => {
     container.textContent = "Could not load bookings: " + (error.code || error.message || "unknown error");
-  }
+  });
 }
 
 function resetServiceForm() {
