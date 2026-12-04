@@ -439,12 +439,20 @@ button.disabled=true; message.textContent="Sending your booking...";
 try{
  const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:serverTimestamp()};
  const saved=await addDoc(collection(window.shebaMateFirebase.db,"bookings"),booking);
-  const localOrders=load("sm2_orders",[]);
-  localOrders.push({...booking,id:saved.id});
-  localStorage.setItem("sm2_orders",JSON.stringify(localOrders));
  message.textContent="Booking submitted successfully. Reference: "+saved.id;
+ try {
+   const localOrders=load("sm2_orders",[]);
+   localOrders.push({...booking,createdAt:null,id:saved.id});
+   localStorage.setItem("sm2_orders",JSON.stringify(localOrders));
+ } catch(cacheError) {
+   console.warn("Booking saved to Firebase, but local order history could not be cached.",cacheError);
+ }
  document.getElementById("ordersPhone").value=booking.phone; this.reset();
-}catch(error){console.error("Booking submission failed",error);message.textContent="Booking failed: "+(error.code||"Please try again.");}
+}catch(error){
+ console.error("Booking submission failed",error);
+ const reason=error?.code || error?.message || String(error) || "Unknown error";
+ message.textContent="Booking failed: "+reason;
+}
 finally{button.disabled=false;}
 });
 function showMyOrders(){
