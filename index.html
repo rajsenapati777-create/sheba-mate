@@ -26,6 +26,8 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .cat b{display:block;font-size:27px;margin-bottom:5px}
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 12px #d0d9e9}
+.card{cursor:pointer;transition:transform .15s ease}.card:active{transform:scale(.985)}
+.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f3f6ff;display:none;overflow:auto;padding:18px}.serviceDetail.open{display:block}.serviceDetailInner{max-width:620px;margin:0 auto;background:white;border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #17274725}.serviceDetailImage{height:240px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:72px}.serviceDetailImage img{width:100%;height:100%;object-fit:cover}.serviceDetailBody{padding:18px}.serviceDetailBody h2{margin:0 0 12px}.serviceDetailClose{display:block;margin:0 0 12px auto;background:#172b50;color:white;border:0;border-radius:20px;padding:10px 16px}
 .servicePic{height:125px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:53px}
 .servicePic img{width:100%;height:100%;object-fit:cover}
 .info{padding:11px}
@@ -110,6 +112,7 @@ button{cursor:pointer}
 </div>
 <h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
+<div id="serviceDetail" class="serviceDetail" role="dialog" aria-modal="true" aria-label="Service details"><div class="serviceDetailInner"><div class="serviceDetailBody"><button type="button" class="serviceDetailClose" onclick="closeServiceDetails()">✕ Close</button><div id="serviceDetailContent"></div></div></div></div>
 <div class="ad" id="adBanner">📢 Special Offers – Book Your Service Today!</div>
 <button class="support" onclick="support()">🟢 WhatsApp Support</button>
 <section class="booking" id="booking">
@@ -181,8 +184,11 @@ try {
       .map((serviceDoc) => ({ id: serviceDoc.id, ...serviceDoc.data() }))
       .filter((service) => service.enabled !== false)
       .map((service) => ({
+        id: serviceDoc.id,
         name: service.name || "Service",
+        category: service.category || "",
         price: Number(service.price) || 0,
+        pricingType: service.pricingType || "Fixed Price",
         icon: service.icon || "🧹",
         image: service.image || "",
         description: service.description || "Service details will be confirmed during booking."
@@ -265,54 +271,72 @@ function nextBanner(){current=(current+1)%banners.length;renderBanners()}
 setInterval(nextBanner,4000);
 renderBanners();
 let activeCategory = "";
+const categoryKeywords = {
+ home:["home","bathroom","kitchen","water tank","toilet"],
+ festival:["festival","event","decoration"],
+ cleaning:["clean","wash","tank","toilet"],
+ painter:["paint"],
+ vehicle:["bike","car","vehicle"],
+ other:["coconut","climb","other"]
+};
+function getFilteredServices(){
+ if(!activeCategory) return services.map((service,index)=>({service,index}));
+ const key=activeCategory.toLowerCase();
+ const terms=categoryKeywords[key]||[key];
+ return services.map((service,index)=>({service,index})).filter(({service})=>{
+  const categoryText=String(service.category||"").toLowerCase();
+  const nameText=String(service.name||"").toLowerCase();
+  return terms.some(term=>categoryText.includes(term)||nameText.includes(term));
+ });
+}
 function filterCategory(category){
- activeCategory = activeCategory === category ? "" : category;
- const key = activeCategory.toLowerCase();
- const keywords = {
-  home:["home","bathroom","kitchen","water tank","toilet"],
-  festival:["festival","event","decoration"],
-  cleaning:["clean","wash","tank","toilet"],
-  painter:["paint"],
-  vehicle:["bike","car","vehicle"],
-  other:["coconut","climb","other"]
- };
- const terms = keywords[key] || [key];
- const filtered = activeCategory ? services.filter(s => {
-  const categoryText = String(s.category || "").toLowerCase();
-  const nameText = String(s.name || "").toLowerCase();
-  return terms.some(term => categoryText.includes(term) || nameText.includes(term));
- }) : services;
- document.getElementById("servicesHeading").textContent = activeCategory ? activeCategory + " Services" : "Our Services";
- const container = document.getElementById("services");
- if(activeCategory && !filtered.length){
-  container.innerHTML = '<p class="empty">No services in this category yet.</p>';
- } else {
-  container.innerHTML = filtered.map(s => {
-   const i = services.indexOf(s);
-   return `<div class="card"><div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div><div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p><span class="price">₹${Number(s.price)||0}</span><button class="add" onclick="chooseService(${i})">+</button></div></div>`;
-  }).join("");
- }
+ activeCategory=activeCategory===category?"":category;
+ document.getElementById("servicesHeading").textContent=activeCategory?activeCategory+" Services":"Our Services";
+ document.querySelectorAll(".cat").forEach(button=>{
+  button.setAttribute("aria-pressed",String(button.textContent.trim().toLowerCase().includes(activeCategory.toLowerCase())&&!!activeCategory));
+ });
+ renderServices();
  document.getElementById("services").scrollIntoView({behavior:"smooth",block:"start"});
 }
+window.filterCategory=filterCategory;
 function renderServices(){
-document.getElementById("services").innerHTML=services.map((s,i)=>`
-<div class="card">
-<div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
-<div class="info">
-<h3>${escapeHTML(s.name)}</h3>
-<p class="description">${escapeHTML(s.description)}</p>
-<span class="price">₹${Number(s.price)||0}</span>
-<button class="add" onclick="chooseService(${i})">+</button>
-</div></div>`).join("");
-document.getElementById("serviceChoice").innerHTML=
-'<option value="">Select Service</option>'+services.map(s=>
-`<option value="${escapeHTML(s.name)} - ₹${Number(s.price)||0}">${escapeHTML(s.name)} - ₹${Number(s.price)||0}</option>`).join("");
+ const container=document.getElementById("services");
+ const visible=getFilteredServices();
+ if(activeCategory&&!visible.length){
+  container.innerHTML='<p class="empty">No services in this category yet.</p>';
+ }else{
+  container.innerHTML=visible.map(({service:s,index:i})=>`
+   <div class="card" role="button" tabindex="0" onclick="openServiceDetails(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openServiceDetails(${i})}">
+    <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
+    <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
+    <span class="price">₹${Number(s.price)||0}</span>
+    <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
+   </div>`).join("");
+ }
+ document.getElementById("serviceChoice").innerHTML=
+ '<option value="">Select Service</option>'+services.map(s=>
+ `<option value="${escapeHTML(s.name)} - ₹${Number(s.price)||0}">${escapeHTML(s.name)} - ₹${Number(s.price)||0}</option>`).join("");
 }
+function openServiceDetails(index){
+ const s=services[index];
+ if(!s)return;
+ const content=document.getElementById("serviceDetailContent");
+ content.innerHTML=`
+  <div class="serviceDetailImage">${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)}">`:escapeHTML(s.icon||"🧹")}</div>
+  <h2>${escapeHTML(s.name)}</h2>
+  <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
+  <p class="price">Price: ₹${Number(s.price)||0}${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
+  <button type="button" class="primary" onclick="chooseService(${index});closeServiceDetails()">Book This Service</button>`;
+ document.getElementById("serviceDetail").classList.add("open");
+ document.body.style.overflow="hidden";
+}
+function closeServiceDetails(){
+ document.getElementById("serviceDetail").classList.remove("open");
+ document.body.style.overflow="";
+}
+window.openServiceDetails=openServiceDetails;
+window.closeServiceDetails=closeServiceDetails;
 renderServices();
-function chooseService(i){
-document.getElementById("serviceChoice").value=services[i].name+" - ₹"+services[i].price;
-document.getElementById("booking").scrollIntoView({behavior:"smooth"});
-}
 function renderAds(){
 document.getElementById("adBanner").innerHTML=adImage?
 `<img src="${adImage}" alt="Advertisement">`:
