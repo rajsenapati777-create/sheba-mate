@@ -166,7 +166,7 @@ const firebaseConfig = {
 try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
-  window.shebaMateFirebase = { app, db };
+  window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp };
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -437,8 +437,8 @@ const button=this.querySelector("button");
 if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent. Please check your connection.";return;}
 button.disabled=true; message.textContent="Sending your booking...";
 try{
- const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:serverTimestamp()};
- const saved=await addDoc(collection(window.shebaMateFirebase.db,"bookings"),booking);
+ const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
+ const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
  message.textContent="Booking submitted successfully. Reference: "+saved.id;
  try {
    const localOrders=load("sm2_orders",[]);
