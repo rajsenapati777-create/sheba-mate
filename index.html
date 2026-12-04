@@ -197,7 +197,8 @@ try {
         pricingType: service.pricingType || "Fixed Price",
         icon: service.icon || "🧹",
         image: service.image || "",
-        description: service.description || "Service details will be confirmed during booking."
+        description: service.description || "Service details will be confirmed during booking.",
+        options: Array.isArray(service.options) ? service.options.slice(0, 3).filter(option => option && String(option.name || "").trim() && Number.isFinite(Number(option.price)) && Number(option.price) >= 0).map(option => ({ name: String(option.name).trim(), price: Number(option.price) })) : []
       }));
     window.shebaMateFirebaseStatus = "connected";
     window.shebaMateFirebaseCounts = { services: servicesSnapshot.size };
@@ -342,32 +343,60 @@ function renderServices(){
     </div>`).join("");
  }
  document.getElementById("serviceChoice").innerHTML=
- '<option value="">Select Service</option>'+services.map(s=>
- `<option value="${escapeHTML(s.name)} - ₹${Number(s.price)||0}">${escapeHTML(s.name)} - ₹${Number(s.price)||0}</option>`).join("");
+ '<option value="">Select Service</option>'+services.map((s,i)=>{
+   const basePrice=Number(s.price)||0;
+   const baseValue=s.name+" - ₹"+basePrice;
+   return '<option value="'+escapeHTML(baseValue)+'">'+escapeHTML(baseValue)+'</option>'+
+     (s.options||[]).map(option=>{
+       const value=s.name+" - "+option.name+" - ₹"+option.price;
+       return '<option value="'+escapeHTML(value)+'">'+escapeHTML(value)+'</option>';
+     }).join("");
+ }).join("");
 }
-function chooseService(index){
+let currentDetailServiceIndex=-1;
+let currentDetailOptionIndex=-1;
+function updateDetailOption(){
+ const s=services[currentDetailServiceIndex];
+ if(!s)return;
+ const select=document.getElementById("serviceOptionSelect");
+ currentDetailOptionIndex=select?Number(select.value):-1;
+ const option=currentDetailOptionIndex>=0?(s.options||[])[currentDetailOptionIndex]:null;
+ document.getElementById("detailPrice").textContent=option?String(option.price):String(Number(s.price)||0);
+}
+function chooseService(index, optionIndex){
  const service=services[index];
  if(!service)return;
+ const selectedIndex=Number.isInteger(optionIndex)?optionIndex:-1;
+ const option=selectedIndex>=0?(service.options||[])[selectedIndex]:null;
+ const price=option?option.price:(Number(service.price)||0);
+ const value=option?service.name+" - "+option.name+" - ₹"+price:service.name+" - ₹"+price;
  const select=document.getElementById("serviceChoice");
- select.value=service.name+" - ₹"+(Number(service.price)||0);
+ select.value=value;
  document.getElementById("booking").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function openServiceDetails(index){
  const s=services[index];
  if(!s)return;
+ currentDetailServiceIndex=index;
+ currentDetailOptionIndex=-1;
+ const optionsMarkup=(s.options||[]).length?
+  '<label for="serviceOptionSelect">Choose an option (price changes)</label><select id="serviceOptionSelect" onchange="updateDetailOption()"><option value="-1">Standard · ₹'+(Number(s.price)||0)+'</option>'+
+  s.options.map((option,i)=>'<option value="'+i+'">'+escapeHTML(option.name)+' · ₹'+option.price+'</option>').join("")+'</select>':'';
  const content=document.getElementById("serviceDetailContent");
  content.innerHTML=`
   <div class="serviceDetailImage">${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)}">`:escapeHTML(s.icon||"🧹")}</div>
   <h2>${escapeHTML(s.name)}</h2>
   <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
-  <p class="price">Price: ₹${Number(s.price)||0}${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
-  <button type="button" class="primary" onclick="chooseService(${index});closeServiceDetails()">Book This Service</button>`;
+  ${optionsMarkup}
+  <p class="price">Price: ₹<span id="detailPrice">${Number(s.price)||0}</span>${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
+  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails()">Book This Service</button>`;
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.add("open");
  detailScreen.style.display="block";
  detailScreen.scrollTop=0;
  document.body.style.overflow="hidden";
 }
+window.updateDetailOption=updateDetailOption;
 function closeServiceDetails(){
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.remove("open");
