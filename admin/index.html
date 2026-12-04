@@ -73,7 +73,7 @@ small{color:#68758b}
 </section>
 <section id="services">
 <h3>Services & Pricing</h3>
-<label>Service Category</label><input id="serviceCategory" placeholder="e.g. Home Cleaning">
+<label>Service Category</label><select id="serviceCategory" required><option value="">Select a category</option></select>
 <label>Service Name</label><input id="serviceName" placeholder="Enter service name">
 <label>Description</label><textarea id="serviceDescription" placeholder="Description visible to customers"></textarea>
 <label>Price (₹)</label><input id="servicePrice" type="number" min="0" placeholder="Enter price">
@@ -87,6 +87,9 @@ small{color:#68758b}
 <h3>Category Name Management</h3>
 <p>Change the names of the six customer-app categories. Their service filters will keep working.</p>
 <div id="categoryRecords"><small>Loading categories...</small></div>
+<label for="newCategoryName">Add New Category</label>
+<input id="newCategoryName" maxlength="30" placeholder="Enter new category name">
+<button id="addCategoryButton" type="button">Add Category</button>
 <p id="categoryMessage" role="status"></p>
 </section>
 <section id="bookings">
@@ -185,6 +188,48 @@ const defaultCategories = [
 ];
 const categoryRecords = document.getElementById("categoryRecords");
 const categoryMessage = document.getElementById("categoryMessage");
+const serviceCategorySelect = document.getElementById("serviceCategory");
+let adminCategories = [];
+
+function renderServiceCategoryOptions() {
+  const current = serviceCategorySelect.value;
+  serviceCategorySelect.innerHTML = '<option value="">Select a category</option>';
+  adminCategories.filter(category => category.enabled !== false).forEach(category => {
+    const option = document.createElement("option");
+    option.value = category.key;
+    option.textContent = category.name;
+    serviceCategorySelect.appendChild(option);
+  });
+  if (adminCategories.some(category => category.key === current)) serviceCategorySelect.value = current;
+}
+
+function renderAdminCategoryRecords() {
+  categoryRecords.innerHTML = "";
+  adminCategories.forEach(category => {
+    const row = document.createElement("div");
+    row.className = "item";
+    const label = document.createElement("label");
+    label.textContent = category.name + " category name";
+    const input = document.createElement("input");
+    input.type = "text"; input.maxLength = 30; input.value = category.name;
+    input.setAttribute("aria-label", category.name + " category name");
+    const save = document.createElement("button");
+    save.type = "button"; save.textContent = "Save Name";
+    save.addEventListener("click", async () => {
+      const name = input.value.trim();
+      if (!name) { categoryMessage.textContent = "Category name cannot be empty."; return; }
+      save.disabled = true;
+      try {
+        await setDoc(doc(db, "categories", category.key), { name, order: category.order, enabled: true, updatedAt: serverTimestamp() }, { merge: true });
+        category.name = name;
+        renderServiceCategoryOptions();
+        categoryMessage.textContent = name + " saved. Customer App will update automatically.";
+      } catch (error) { categoryMessage.textContent = "Category save failed: " + (error.code || error.message || "unknown error"); }
+      finally { save.disabled = false; }
+    });
+    row.append(label, input, save); categoryRecords.appendChild(row);
+  });
+}
 
 async function loadAdminCategories() {
   categoryRecords.textContent = "Loading categories...";
@@ -197,37 +242,42 @@ async function loadAdminCategories() {
       }
       snapshot = await getDocs(collection(db, "categories"));
     }
-    const saved = new Map(snapshot.docs.map(item => [item.id, item.data()]));
-    categoryRecords.innerHTML = "";
-    defaultCategories.forEach(category => {
-      const data = saved.get(category.key) || category;
-      const row = document.createElement("div");
-      row.className = "item";
-      const label = document.createElement("label");
-      label.textContent = category.name + " category name";
-      const input = document.createElement("input");
-      input.type = "text"; input.maxLength = 30; input.value = data.name || category.name;
-      input.setAttribute("aria-label", category.name + " category name");
-      const save = document.createElement("button");
-      save.type = "button"; save.textContent = "Save Name";
-      save.addEventListener("click", async () => {
-        const name = input.value.trim();
-        if (!name) { categoryMessage.textContent = "Category name cannot be empty."; return; }
-        save.disabled = true;
-        try {
-          await setDoc(doc(db, "categories", category.key), { name, order: category.order, enabled: true, updatedAt: serverTimestamp() }, { merge: true });
-          categoryMessage.textContent = name + " saved. Customer App will update automatically.";
-        } catch (error) { categoryMessage.textContent = "Category save failed: " + (error.code || error.message || "unknown error"); }
-        finally { save.disabled = false; }
-      });
-      row.append(label, input, save); categoryRecords.appendChild(row);
-    });
-    categoryMessage.textContent = "Six categories loaded. Change a name and tap Save Name.";
+    adminCategories = snapshot.docs.map(item => ({
+      key: item.id, name: item.data().name || item.id,
+      order: Number(item.data().order) || 0, enabled: item.data().enabled !== false
+    })).sort((x, y) => x.order - y.order);
+    renderAdminCategoryRecords();
+    renderServiceCategoryOptions();
+    categoryMessage.textContent = adminCategories.length + " categories loaded. You can rename or add categories.";
   } catch (error) {
     categoryRecords.textContent = "Could not load categories: " + (error.code || error.message || "unknown error");
     categoryMessage.textContent = "Check Firestore rules: authorised admin must be allowed to read/write categories.";
   }
 }
+
+document.getElementById("addCategoryButton").addEventListener("click", async () => {
+  const input = document.getElementById("newCategoryName");
+  const name = input.value.trim();
+  if (!name) { categoryMessage.textContent = "Enter a category name."; return; }
+  if (adminCategories.some(category => category.name.toLowerCase() === name.toLowerCase())) {
+    categoryMessage.textContent = "This category already exists."; return;
+  }
+  const keyBase = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "category";
+  const key = keyBase + "-" + Date.now();
+  const order = Math.max(0, ...adminCategories.map(category => category.order)) + 1;
+  const button = document.getElementById("addCategoryButton");
+  button.disabled = true;
+  try {
+    await setDoc(doc(db, "categories", key), { name, order, enabled: true, createdAt: serverTimestamp() });
+    adminCategories.push({ key, name, order, enabled: true });
+    renderAdminCategoryRecords();
+    renderServiceCategoryOptions();
+    input.value = "";
+    categoryMessage.textContent = name + " added. It is now available in Service Category.";
+  } catch (error) {
+    categoryMessage.textContent = "Category add failed: " + (error.code || error.message || "unknown error");
+  } finally { button.disabled = false; }
+});
 
 async function loadAdminBookings() {
   const container = document.getElementById("bookingRecords");
@@ -337,19 +387,20 @@ async function loadAdminServices() {
 
 addServiceButton.addEventListener("click", async () => {
   const name = document.getElementById("serviceName").value.trim();
-  const category = document.getElementById("serviceCategory").value.trim();
+  const categoryKey = document.getElementById("serviceCategory").value;
+  const category = adminCategories.find(item => item.key === categoryKey)?.name || "";
   const description = document.getElementById("serviceDescription").value.trim();
   const price = Number(document.getElementById("servicePrice").value);
   const pricingType = document.getElementById("servicePricingType").value;
-  if (!name || !Number.isFinite(price) || price < 0) {
-    serviceMessage.textContent = "Enter a service name and a valid price.";
+  if (!categoryKey || !name || !Number.isFinite(price) || price < 0) {
+    serviceMessage.textContent = "Select a category, enter a service name and a valid price.";
     return;
   }
   addServiceButton.disabled = true;
   serviceMessage.textContent = "Saving service...";
   try {
     await addDoc(collection(db, "services"), {
-      name, category, description, price, pricingType, enabled: true,
+      name, category, categoryKey, description, price, pricingType, enabled: true,
       icon: "🧹", image: "", createdAt: serverTimestamp()
     });
     document.getElementById("serviceName").value = "";
