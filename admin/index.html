@@ -127,6 +127,8 @@ small{color:#68758b}
 <div class="item">Banner 4 <input id="topBanner4" type="file" accept="image/*"></div>
 <p>Bottom Banner</p>
 <input id="bottomBanner" type="file" accept="image/*">
+<p>Banner below Categories</p>
+<input id="categoryBanner" type="file" accept="image/*">
 <button id="saveBannersButton" type="button">Save Banners</button>
 <p id="bannerMessage" role="status"></p>
 <small>Choose images from your phone gallery. Images are compressed and saved in Firestore (not Firebase Storage); each image is limited to fit Firestore's document size limit.</small>
@@ -622,6 +624,13 @@ saveBannersButton.addEventListener("click", async () => {
       const image = await compressBannerImage(bottomFile);
       await setDoc(doc(db, "banners", "bottom"), {
         position: "bottom", image, updatedAt: serverTimestamp()
+      });
+    })());
+    const categoryFile = document.getElementById("categoryBanner").files[0];
+    if (categoryFile) tasks.push((async () => {
+      const image = await compressBannerImage(categoryFile);
+      await setDoc(doc(db, "banners", "category"), {
+        position: "category", image, updatedAt: serverTimestamp()
       });
     })());
     if (!tasks.length) {
