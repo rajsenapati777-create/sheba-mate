@@ -131,11 +131,11 @@ button{cursor:pointer}
 </section>
 <section class="orders" id="myOrders">
 <h2>📋 My Orders</h2>
-<p>Enter the mobile number used when booking to view your orders on this Preview.</p>
-<input id="ordersPhone" type="tel" placeholder="Your booking mobile number">
-<button class="primary" onclick="showMyOrders()">View My Orders</button>
+<p>Enter the Booking Reference ID received after submitting your booking.</p>
+<input id="ordersReference" type="text" placeholder="Booking Reference ID" autocomplete="off">
+<button class="primary" onclick="showMyOrders()">Track My Order</button>
 <div id="myOrdersList"></div>
-<p class="note">Preview limitation: orders are stored only in this browser on this device. Secure cross-device order history requires Firebase login and database rules in the final app.</p>
+<p class="note">For privacy, track an order using its unique Booking Reference ID. Only order status is shown here.</p>
 </section>
 <section class="appAd" id="appBanner">
 <h2>📱 ShebaMate App</h2>
@@ -456,34 +456,34 @@ try{
 finally{button.disabled=false;}
 });
 async function showMyOrders(){
-let phone=document.getElementById("ordersPhone").value.trim();
-let list=document.getElementById("myOrdersList");
+const reference=document.getElementById("ordersReference").value.trim();
+const list=document.getElementById("myOrdersList");
 list.innerHTML="";
-if(!phone){list.textContent="Please enter your booking mobile number.";return}
-let orders=load("sm2_orders",[]).filter(o=>String(o.phone).trim()===phone);
-if(!orders.length){list.textContent="No orders found for this mobile number on this device.";return}
-list.textContent="Checking latest order statuses...";
-const cards=[];
-for(const o of orders.slice().reverse()){
- let latestStatus=o.status||"Pending";
- try{
-  if(window.shebaMateFirebase?.db && o.id && window.shebaMateFirebase.getDoc){
-   const trackingRef=window.shebaMateFirebase.doc(window.shebaMateFirebase.db,"orderTracking",o.id);
-   const tracking=await window.shebaMateFirebase.getDoc(trackingRef);
-   if(tracking.exists()) latestStatus=tracking.data().status||latestStatus;
-  }
- }catch(error){console.warn("Could not refresh order status",o.id,error);}
- o.status=latestStatus;
- const card=document.createElement("div");card.className="orderCard";
- const title=document.createElement("b");title.textContent=o.service;card.appendChild(title);
- const details=document.createElement("p");details.textContent="Order: "+o.id+" | Date: "+o.date+" | Time: "+o.time;card.appendChild(details);
- const address=document.createElement("p");address.textContent="Address: "+o.address;card.appendChild(address);
- const status=document.createElement("span");status.className="status";status.textContent="Status: "+latestStatus;card.appendChild(status);
- cards.push(card);
+if(!reference){list.textContent="Please enter your Booking Reference ID.";return;}
+if(!window.shebaMateFirebase?.db || !window.shebaMateFirebase.getDoc || !window.shebaMateFirebase.doc){
+ list.textContent="Order tracking is unavailable. Please refresh and try again.";return;
 }
-try{localStorage.setItem("sm2_orders",JSON.stringify(orders));}catch(error){}
-list.innerHTML="";
-cards.forEach(card=>list.appendChild(card));
+list.textContent="Checking your order...";
+try{
+ const trackingRef=window.shebaMateFirebase.doc(window.shebaMateFirebase.db,"orderTracking",reference);
+ const tracking=await window.shebaMateFirebase.getDoc(trackingRef);
+ if(!tracking.exists()){
+  list.textContent="Tracking is not available yet. Please ask the service team to update your booking status, then try again.";
+  return;
+ }
+ const data=tracking.data();
+ const card=document.createElement("div");card.className="orderCard";
+ const title=document.createElement("b");title.textContent="ShebaMate Order Status";card.appendChild(title);
+ const refLine=document.createElement("p");refLine.textContent="Reference: "+reference;card.appendChild(refLine);
+ const status=document.createElement("span");status.className="status";status.textContent="Status: "+(data.status||"Pending");card.appendChild(status);
+ if(data.updatedAt?.toDate){
+  const updated=document.createElement("p");updated.textContent="Last updated: "+data.updatedAt.toDate().toLocaleString();card.appendChild(updated);
+ }
+ list.appendChild(card);
+}catch(error){
+ console.error("Order tracking lookup failed",error);
+ list.textContent=error?.code==="permission-denied"?"Order tracking permission was denied. Please contact ShebaMate support.":"Could not check order status. Please try again.";
+}
 }
 </script>
 </body>
