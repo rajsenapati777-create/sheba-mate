@@ -21,7 +21,7 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .ticker{background:#ffe600;color:#171717;padding:13px 0;overflow:hidden;white-space:nowrap;border-radius:9px;font-weight:900;margin:10px 0}
 .ticker span{display:inline-block;padding-left:100%;animation:move 18s linear infinite}
 @keyframes move{to{transform:translateX(-100%)}}
-.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.categoryBanner{margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px #c8d5e6}.categoryBanner[hidden]{display:none}.categoryBanner img{display:block;width:100%;max-height:190px;object-fit:cover}
 .cat{background:white;text-align:center;padding:13px 4px;border-radius:15px;box-shadow:0 3px 10px #d4deef;font-weight:bold}
 .cat b{display:block;font-size:27px;margin-bottom:5px}
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -112,6 +112,7 @@ button{cursor:pointer}
 <button type="button" class="cat" onclick="filterCategory('vehicle')"><b>🚘</b>Vehicle</button>
 <button type="button" class="cat" onclick="filterCategory('other')"><b>🌴</b>Other</button>
 </div>
+<div class="categoryBanner" id="categoryBanner" hidden></div>
 <h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
 <div id="serviceDetail" class="serviceDetail" role="dialog" aria-modal="true" aria-label="Service details"><div class="serviceDetailInner"><div class="serviceDetailBody"><button type="button" class="serviceDetailClose" onclick="closeServiceDetails()">✕ Close</button><div id="serviceDetailContent"></div></div></div></div>
@@ -177,8 +178,11 @@ try {
     if (top.length) banners = top.map(b => ({ title: "", image: b.image }));
     const bottom = bannerSnapshot.docs.find(d => d.id === "bottom");
     if (bottom && bottom.data().image) adImage = bottom.data().image;
+    const category = bannerSnapshot.docs.find(d => d.id === "category");
+    categoryBannerImage = category?.data().image || "";
     renderBanners();
     renderAds();
+    renderCategoryBanner();
   }, (error) => console.error("ShebaMate banner listener failed", error));
 
   onSnapshot(collection(db, "categories"), (categorySnapshot) => {
@@ -260,6 +264,7 @@ let banners=load("sm2_banners",[
 {title:"Quality Service at Your Doorstep",image:""}
 ]).slice(0,4);
 let adImage=localStorage.getItem("sm2_ad")||"";
+let categoryBannerImage="";
 let appImage=localStorage.getItem("sm2_appad")||"";
 let supportNumber=localStorage.getItem("sm2_support")||"918910952519";
 let ticker=localStorage.getItem("sm2_ticker")||"✨ Welcome to ShebaMate | Book Your Home Service Today | Quality Service at Your Doorstep ✨";
@@ -422,6 +427,12 @@ servicesContainer.addEventListener("keydown",event=>{
  if(card){event.preventDefault();openServiceDetails(Number(card.dataset.serviceIndex));}
 });
 renderServices();
+function renderCategoryBanner(){
+ const container=document.getElementById("categoryBanner");
+ if(!container)return;
+ container.hidden=!categoryBannerImage;
+ container.innerHTML=categoryBannerImage?`<img src="${categoryBannerImage}" alt="Category banner">`:"";
+}
 function renderAds(){
 document.getElementById("adBanner").innerHTML=adImage?
 `<img src="${adImage}" alt="Advertisement">`:
@@ -431,6 +442,7 @@ document.getElementById("appBanner").innerHTML=
 "<h2>📱 <span class=\"brandSheba\">Sheba</span><span class=\"brandMate\">Mate</span> App</h2><p>Your Home, Our Care</p><div>Trusted Home Services at Your Fingertips</div>";
 }
 renderAds();
+renderCategoryBanner();
 document.getElementById("tickerText").textContent=ticker;
 // Show date/time hints inside their fields until a value is selected.
 document.querySelectorAll(".dateTimeWrap input").forEach(field=>{const wrap=field.closest(".dateTimeWrap");const sync=()=>wrap.classList.toggle("has-value",!!field.value);field.addEventListener("input",sync);field.addEventListener("change",sync);sync();});
