@@ -50,6 +50,7 @@ button{cursor:pointer}
 .orderCard{border:1px solid #d6dfed;border-radius:12px;padding:12px;margin:10px 0}
 .status{display:inline-block;background:#fff0a0;padding:5px 9px;border-radius:15px;font-size:12px;font-weight:bold;margin-top:7px}
 .note{font-size:12px;color:#68778e;line-height:1.45}
+.bookingSuccessBox{margin:14px 0;padding:14px;border:1px solid #a8dfbf;border-left:5px solid #159653;border-radius:12px;background:#effbf3;color:#174d31}.bookingSuccessTitle{margin:0 0 10px;color:#087a43;font-size:17px;font-weight:800;line-height:1.4}.bookingSuccessId{display:block;margin:8px 0 12px;padding:11px 12px;border-radius:9px;background:#eaf2ff;border:1px solid #b9d2ff;color:#064bb5;font-size:18px;font-weight:900;letter-spacing:.4px;overflow-wrap:anywhere;user-select:all}
 /* ShebaMate welcome screen — separate from the existing homepage */
 #welcomeScreen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#fffdf0 0%,#fff8dc 50%,#fffbed 100%);color:#173b70;text-align:center;overflow:hidden;transition:opacity .55s ease,visibility .55s ease}
 #welcomeScreen.leaving{opacity:0;visibility:hidden;pointer-events:none}
@@ -440,13 +441,17 @@ try{
  const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
  message.replaceChildren();
+ message.className="bookingSuccessBox";
  const successText=document.createElement("p");
- successText.textContent="Booking submitted successfully! Your Booking ID is:";
+ successText.className="bookingSuccessTitle";
+ successText.textContent="✓ Booking submitted successfully!";
+ const referenceLabel=document.createElement("p");
+ referenceLabel.textContent="Your Booking ID:";
+ referenceLabel.style.margin="0";
+ referenceLabel.style.fontWeight="700";
  const reference=document.createElement("strong");
+ reference.className="bookingSuccessId";
  reference.textContent=saved.id;
- reference.style.display="block";
- reference.style.margin="8px 0";
- reference.style.userSelect="all";
  const copyButton=document.createElement("button");
  copyButton.type="button";
  copyButton.className="primary";
@@ -459,7 +464,7 @@ try{
      window.prompt("Copy your Booking ID:",saved.id);
    }
  });
- message.append(successText,reference,copyButton);
+ message.append(successText,referenceLabel,reference,copyButton);
  try {
    const localOrders=load("sm2_orders",[]);
    localOrders.push({id:saved.id,service:booking.service,date:booking.date,time:booking.time,status:"Pending",savedAt:new Date().toISOString()});
