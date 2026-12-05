@@ -496,7 +496,7 @@ try{
  message.append(successText,referenceLabel,reference,copyButton);
  try {
    const localOrders=load("sm2_orders",[]);
-   localOrders.push({id:saved.id,service:booking.service,date:booking.date,time:booking.time,status:"Pending",savedAt:new Date().toISOString()});
+   localOrders.push({id:saved.id,service:booking.service,serviceName:booking.service.split(" - ")[0].trim(),date:booking.date,time:booking.time,status:"Pending",savedAt:new Date().toISOString()});
    localStorage.setItem("sm2_orders",JSON.stringify(localOrders));
    renderSavedBookingIds();
  } catch(cacheError) {
@@ -524,6 +524,16 @@ function renderSavedBookingIds(){
  localOrders.slice().reverse().forEach(order=>{
   if(!order||!order.id)return;
   const card=document.createElement("div");card.className="orderCard";
+  const bookedName=String(order.serviceName || order.service || "").split(" - ")[0].trim().toLowerCase();
+  const matchedService=services.find(service=>String(service.name||"").trim().toLowerCase()===bookedName);
+  if(matchedService?.image){
+   const photo=document.createElement("img");
+   photo.src=matchedService.image;
+   photo.alt=(matchedService.name||"Booked service")+" photo";
+   photo.loading="lazy";
+   photo.style.cssText="display:block;width:100%;max-width:180px;height:112px;object-fit:cover;border-radius:10px;margin:0 0 10px;";
+   card.appendChild(photo);
+  }
   const idLine=document.createElement("p");
   idLine.textContent="Booking ID: "+order.id;
   const copy=document.createElement("button");copy.type="button";copy.className="primary";copy.textContent="Copy Booking ID";
