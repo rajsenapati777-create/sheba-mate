@@ -464,6 +464,8 @@ if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent
 button.disabled=true; message.textContent="Sending your booking...";
 try{
  const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
+ // Persist customer details at submission time as a reliable fallback to input events.
+ try{localStorage.setItem(customerProfileKey,JSON.stringify({name:booking.name,phone:booking.phone,address:booking.address}));}catch(profileError){console.warn("Could not save customer details.",profileError);}
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
  message.replaceChildren();
  message.className="bookingSuccessBox";
