@@ -248,6 +248,8 @@ window.addEventListener("shebaMateServicesLoaded", (event) => {
   services = event.detail;
   renderServices();
   renderBanners();
+  // Refresh saved-order photos when Firebase service photos finish loading.
+  renderSavedBookingIds();
 });
 services=services.map(s=>({...s,description:s.description||"Service details will be confirmed during booking."}));
 let banners=load("sm2_banners",[
@@ -513,6 +515,7 @@ finally{button.disabled=false;}
 });
 function renderSavedBookingIds(){
  const list=document.getElementById("myOrdersList");
+ list.innerHTML="";
  const localOrders=load("sm2_orders",[]);
  if(!Array.isArray(localOrders)||!localOrders.length){
   list.textContent="No saved bookings on this device yet.";
@@ -524,8 +527,14 @@ function renderSavedBookingIds(){
  localOrders.slice().reverse().forEach(order=>{
   if(!order||!order.id)return;
   const card=document.createElement("div");card.className="orderCard";
-  const bookedName=String(order.serviceName || order.service || "").split(" - ")[0].trim().toLowerCase();
-  const matchedService=services.find(service=>String(service.name||"").trim().toLowerCase()===bookedName);
+  const bookedValue=String(order.serviceName || order.service || "").trim().replace(/\\s+/g," ").toLowerCase();
+  const matchedService=services
+   .slice()
+   .sort((a,b)=>String(b.name||"").length-String(a.name||"").length)
+   .find(service=>{
+    const serviceName=String(service.name||"").trim().replace(/\\s+/g," ").toLowerCase();
+    return serviceName && (bookedValue===serviceName || bookedValue.startsWith(serviceName+" - "));
+   });
   if(matchedService?.image){
    const photo=document.createElement("img");
    photo.src=matchedService.image;
