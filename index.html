@@ -254,7 +254,8 @@ const defaultServices=[
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch(e){return fallback}}
 let services=load("sm2_services",defaultServices);
 window.addEventListener("shebaMateServicesLoaded", (event) => {
-  if (!Array.isArray(event.detail) || !event.detail.length) return;
+  if (!Array.isArray(event.detail)) return;
+  // Firestore is the source of truth: an empty active-service list must clear stale local services.
   services = event.detail;
   renderServices();
   renderBanners();
@@ -300,8 +301,10 @@ let categories = [
  {key:"vehicle",name:"Vehicle",order:5},{key:"other",name:"Other",order:6}
 ];
 window.addEventListener("shebaMateCategoriesLoaded", event => {
- if (!Array.isArray(event.detail) || !event.detail.length) return;
+ if (!Array.isArray(event.detail)) return;
+ // Apply empty category snapshots too, so disabled/removed categories do not remain visible from defaults.
  categories = event.detail;
+ if (activeCategory && !categories.some(category => category.key === activeCategory)) activeCategory = "";
  renderCategoryButtons();
  const active = categories.find(category => category.key === activeCategory);
  document.getElementById("servicesHeading").textContent = active ? active.name + " Services" : "Our Services";
