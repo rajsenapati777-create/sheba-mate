@@ -315,6 +315,8 @@ document.getElementById("addCategoryButton").addEventListener("click", async () 
   } finally { button.disabled = false; }
 });
 
+const recentlyUpdatedBookingStatuses = new Map();
+
 function loadAdminBookings() {
   const container = document.getElementById("bookingRecords");
   container.textContent = "Loading customer bookings...";
@@ -346,16 +348,26 @@ function loadAdminBookings() {
       status.value = item.status || "Pending";
       const save = document.createElement("button");
       save.type = "button";
-      save.textContent = "Update Status";
+      save.textContent = recentlyUpdatedBookingStatuses.get(bookingDoc.id) === status.value ? "Updated ✓" : "Update Status";
+      status.addEventListener("change", () => {
+        if (recentlyUpdatedBookingStatuses.get(bookingDoc.id) !== status.value) {
+          save.textContent = "Update Status";
+        } else {
+          save.textContent = "Updated ✓";
+        }
+      });
       save.addEventListener("click", async () => {
+        const selectedStatus = status.value;
         save.disabled = true;
         save.textContent = "Saving...";
+        recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
         try {
           await updateDoc(doc(db, "bookings", bookingDoc.id), {
-            status: status.value, updatedAt: serverTimestamp()
+            status: selectedStatus, updatedAt: serverTimestamp()
           });
-          save.textContent = "Updated";
+          save.textContent = "Updated ✓";
         } catch (error) {
+          recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
           save.textContent = "Retry";
           serviceMessage.textContent = "Booking update failed: " + (error.code || error.message || "unknown error");
         } finally {
