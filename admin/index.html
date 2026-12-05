@@ -365,6 +365,9 @@ function loadAdminBookings() {
           await updateDoc(doc(db, "bookings", bookingDoc.id), {
             status: selectedStatus, updatedAt: serverTimestamp()
           });
+          await setDoc(doc(db, "orderTracking", bookingDoc.id), {
+            status: selectedStatus, updatedAt: serverTimestamp()
+          });
           save.textContent = "Updated ✓";
         } catch (error) {
           recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
