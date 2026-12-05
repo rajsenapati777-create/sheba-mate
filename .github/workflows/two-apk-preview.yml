@@ -1,6 +1,15 @@
 name: Build ShebaMate Preview APKs
 
 on:
+  push:
+    branches:
+      - preview/two-apk-build
+    paths:
+      - ".github/workflows/two-apk-preview.yml"
+      - "index.html"
+      - "admin/index.html"
+      - "package.json"
+      - "capacitor.config.json"
   workflow_dispatch:
 
 permissions:
