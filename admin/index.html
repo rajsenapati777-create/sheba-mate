@@ -318,14 +318,23 @@ document.getElementById("addCategoryButton").addEventListener("click", async () 
 const recentlyUpdatedBookingStatuses = new Map();
 let bookingServiceImageCache = null;
 async function getBookingServiceImages() {
-  if (bookingServiceImageCache) return bookingServiceImageCache;
   const snapshot = await getDocs(collection(db, "services"));
   bookingServiceImageCache = new Map();
   snapshot.forEach(serviceDoc => {
     const service = serviceDoc.data();
-    if (service.name && service.image) bookingServiceImageCache.set(service.name.trim().toLowerCase(), service.image);
+    const key = String(service.name || "").trim().replace(/\\s+/g, " ").toLowerCase();
+    if (key && service.image) bookingServiceImageCache.set(key, service.image);
   });
   return bookingServiceImageCache;
+}
+function findBookingServiceImage(serviceImages, serviceValue) {
+  const booked = String(serviceValue || "").trim().replace(/\\s+/g, " ").toLowerCase();
+  if (!booked) return "";
+  if (serviceImages.has(booked)) return serviceImages.get(booked);
+  const match = [...serviceImages.entries()]
+    .sort((a, b) => b[0].length - a[0].length)
+    .find(([name]) => booked === name || booked.startsWith(name + " - "));
+  return match ? match[1] : "";
 }
 
 function loadAdminBookings() {
@@ -347,8 +356,7 @@ function loadAdminBookings() {
       const item = bookingDoc.data();
       const row = document.createElement("div");
       row.className = "item";
-      const bookedServiceName = String(item.service || "").trim().split(" - ")[0].trim().toLowerCase();
-      const servicePhoto = serviceImages.get(bookedServiceName);
+      const servicePhoto = findBookingServiceImage(serviceImages, item.service);
       if (servicePhoto) {
         const image = document.createElement("img");
         image.src = servicePhoto;
