@@ -66,12 +66,12 @@ small{color:#68758b}
 <section id="dashboard">
 <h3>Dashboard</h3>
 <div class="grid">
-<div class="stat">Total Bookings<b>—</b></div>
-<div class="stat">Active Services<b>—</b></div>
-<div class="stat">Pending Orders<b>—</b></div>
-<div class="stat">Service Areas<b>—</b></div>
+<div class="stat">Total Bookings<b id="dashboardTotalBookings">Loading…</b></div>
+<div class="stat">Active Services<b id="dashboardActiveServices">Loading…</b></div>
+<div class="stat">Pending Orders<b id="dashboardPendingOrders">Loading…</b></div>
+<div class="stat">Service Areas<b id="dashboardServiceAreas">Not configured</b></div>
 </div>
-<p><small>Live database connection will be added in the next stage.</small></p>
+<p><small id="dashboardLiveMessage" role="status">Connecting to live Firestore data…</small></p>
 </section>
 <section id="services">
 <h3>Services & Pricing</h3>
@@ -178,12 +178,52 @@ const adminApp = document.getElementById("adminApp");
 const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
 
+let dashboardListenersStarted = false;
+
+function startDashboardLiveCounts() {
+  if (dashboardListenersStarted) return;
+  dashboardListenersStarted = true;
+  const totalBookings = document.getElementById("dashboardTotalBookings");
+  const activeServices = document.getElementById("dashboardActiveServices");
+  const pendingOrders = document.getElementById("dashboardPendingOrders");
+  const liveMessage = document.getElementById("dashboardLiveMessage");
+
+  onSnapshot(collection(db, "bookings"), (snapshot) => {
+    totalBookings.textContent = String(snapshot.size);
+    const pendingCount = snapshot.docs.filter((bookingDoc) => {
+      const booking = bookingDoc.data();
+      return (booking.status || "Pending") === "Pending";
+    }).length;
+    pendingOrders.textContent = String(pendingCount);
+    liveMessage.textContent = "Live counts updated from Firestore.";
+  }, (error) => {
+    totalBookings.textContent = "—";
+    pendingOrders.textContent = "—";
+    liveMessage.textContent = "Booking counts unavailable: " + (error.code || error.message || "read error");
+  });
+
+  onSnapshot(collection(db, "services"), (snapshot) => {
+    const activeCount = snapshot.docs.filter((serviceDoc) =>
+      serviceDoc.data().enabled !== false
+    ).length;
+    activeServices.textContent = String(activeCount);
+  }, (error) => {
+    activeServices.textContent = "—";
+    liveMessage.textContent = "Service count unavailable: " + (error.code || error.message || "read error");
+  });
+}
+
 function showAdmin(user) {
   const authorised = user && user.uid === ADMIN_UID &&
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
   loginScreen.hidden = !!authorised;
   adminApp.hidden = !authorised;
-  if (authorised) { loadAdminServices(); loadAdminBookings(); loadAdminCategories(); }
+  if (authorised) {
+    startDashboardLiveCounts();
+    loadAdminServices();
+    loadAdminBookings();
+    loadAdminCategories();
+  }
   if (user && !authorised) signOut(auth);
 }
 
