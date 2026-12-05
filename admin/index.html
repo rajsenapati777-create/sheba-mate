@@ -129,7 +129,14 @@ small{color:#68758b}
 <input id="bottomBanner" type="file" accept="image/*">
 <p>Banner below Categories</p>
 <input id="categoryBanner" type="file" accept="image/*">
-<button id="saveBannersButton" type="button">Save Banners</button>
+ <p>Animated text (up to 4 messages)</p>
+ <input id="categoryBannerText1" maxlength="90" value="Home care, made easy" placeholder="Message 1">
+ <input id="categoryBannerText2" maxlength="90" value="Trusted service at your doorstep" placeholder="Message 2">
+ <input id="categoryBannerText3" maxlength="90" value="Book your service today" placeholder="Message 3">
+ <input id="categoryBannerText4" maxlength="90" value="Quality care for every home" placeholder="Message 4">
+ <button id="saveCategoryBannerTextButton" type="button">Save Animated Text</button>
+ <p id="categoryBannerTextMessage" role="status"></p>
+ <button id="saveBannersButton" type="button">Save Banners</button>
 <p id="bannerMessage" role="status"></p>
 <small>Choose images from your phone gallery. Images are compressed and saved in Firestore (not Firebase Storage); each image is limited to fit Firestore's document size limit.</small>
 </section>
@@ -603,6 +610,21 @@ async function compressBannerImage(file) {
   bitmap.close();
   throw new Error("This image is too large even after compression. Please choose a smaller image.");
 }
+
+document.getElementById("saveCategoryBannerTextButton").addEventListener("click", async () => {
+  const button = document.getElementById("saveCategoryBannerTextButton");
+  const message = document.getElementById("categoryBannerTextMessage");
+  const messages = [1, 2, 3, 4].map(i => document.getElementById("categoryBannerText" + i).value.trim()).filter(Boolean);
+  if (!messages.length) { message.textContent = "Enter at least one message."; return; }
+  button.disabled = true;
+  message.textContent = "Saving animated text...";
+  try {
+    await setDoc(doc(db, "banners", "category"), { position: "category", messages, updatedAt: serverTimestamp() }, { merge: true });
+    message.textContent = "Animated text saved successfully.";
+  } catch (error) {
+    message.textContent = "Animated text save failed: " + (error.code || error.message || "unknown error");
+  } finally { button.disabled = false; }
+});
 
 saveBannersButton.addEventListener("click", async () => {
   saveBannersButton.disabled = true;
