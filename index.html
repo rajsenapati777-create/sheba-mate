@@ -21,7 +21,7 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .ticker{background:#ffe600;color:#171717;padding:13px 0;overflow:hidden;white-space:nowrap;border-radius:9px;font-weight:900;margin:10px 0}
 .ticker span{display:inline-block;padding-left:100%;animation:move 18s linear infinite}
 @keyframes move{to{transform:translateX(-100%)}}
-.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.categoryBanner{margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px #c8d5e6}.categoryBanner[hidden]{display:none}.categoryBanner img{display:block;width:100%;height:95px;object-fit:cover}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.categoryBanner{margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 5px 16px #b9c9df;min-height:95px;height:95px;display:flex;align-items:stretch;background:linear-gradient(115deg,#102d59,#0757a8 58%,#e87524)}.categoryBanner[hidden]{display:none}.categoryBanner img{display:block;flex:0 0 42%;width:42%;height:95px;object-fit:cover}.categoryBannerCopy{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 10px;text-align:center;color:#fff;position:relative;overflow:hidden}.categoryBannerText{display:block;font-size:clamp(13px,3.8vw,17px);line-height:1.25;font-weight:900;letter-spacing:.1px;text-shadow:0 2px 8px #001b42a8;animation:categoryTextIn .65s ease both}.categoryBannerText::after{content:"";display:block;width:30px;height:3px;border-radius:5px;background:#ffd166;margin:7px auto 0;box-shadow:0 0 10px #ffd166aa}@keyframes categoryTextIn{from{opacity:0;transform:translateY(10px);filter:brightness(1.8)}to{opacity:1;transform:translateY(0);filter:brightness(1)}}
 .cat{background:white;text-align:center;padding:13px 4px;border-radius:15px;box-shadow:0 3px 10px #d4deef;font-weight:bold}
 .cat b{display:block;font-size:27px;margin-bottom:5px}
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -427,12 +427,28 @@ servicesContainer.addEventListener("keydown",event=>{
  if(card){event.preventDefault();openServiceDetails(Number(card.dataset.serviceIndex));}
 });
 renderServices();
+const categoryBannerMessages=[
+ "Home care, made easy",
+ "Trusted service at your doorstep",
+ "Book your service today",
+ "Quality care for every home"
+];
+let categoryBannerTextIndex=0;
 function renderCategoryBanner(){
  const container=document.getElementById("categoryBanner");
  if(!container)return;
  container.hidden=!categoryBannerImage;
- container.innerHTML=categoryBannerImage?`<img src="${categoryBannerImage}" alt="Category banner">`:"";
+ container.innerHTML=categoryBannerImage?`<img src="${categoryBannerImage}" alt="Category banner"><div class="categoryBannerCopy"><span class="categoryBannerText">${categoryBannerMessages[categoryBannerTextIndex]}</span></div>`:"";
 }
+setInterval(()=>{
+ const text=document.querySelector("#categoryBanner .categoryBannerText");
+ if(!text)return;
+ categoryBannerTextIndex=(categoryBannerTextIndex+1)%categoryBannerMessages.length;
+ const next=document.createElement("span");
+ next.className="categoryBannerText";
+ next.textContent=categoryBannerMessages[categoryBannerTextIndex];
+ text.replaceWith(next);
+},2800);
 function renderAds(){
 document.getElementById("adBanner").innerHTML=adImage?
 `<img src="${adImage}" alt="Advertisement">`:
