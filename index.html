@@ -42,7 +42,7 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .appAd h2{color:white;margin:7px}
 .booking,.orders{background:white;padding:16px;border-radius:17px;margin-top:20px;box-shadow:0 3px 12px #d0d9e9}
 input,textarea,select{width:100%;padding:12px;border:1px solid #cbd6e7;border-radius:10px;margin:6px 0 12px;font-size:15px}
-.bookingFieldLabel{display:block;margin:10px 2px 3px;color:#173b70;font-size:14px;font-weight:800}
+.dateTimeWrap{position:relative;width:100%}.dateTimeWrap input{display:block;width:100%;box-sizing:border-box}.dateTimePlaceholder{position:absolute;left:24px;top:calc(50% - 3px);transform:translateY(-50%);color:#777;font-size:15px;pointer-events:none}.dateTimeWrap.has-value .dateTimePlaceholder{display:none}
 button{cursor:pointer}
 .primary{background:#0755c9;color:white;border:0;border-radius:10px;padding:13px;width:100%;font-weight:bold}
 .support{width:100%;background:#08a64b;color:white;padding:14px;border:0;border-radius:30px;margin:17px 0;font-weight:bold;font-size:16px}
@@ -123,10 +123,8 @@ button{cursor:pointer}
 <input id="customer" placeholder="Your Name" required>
 <input id="phone" type="tel" placeholder="Mobile Number" required>
 <select id="serviceChoice" required><option value="">Select Service</option></select>
-<div style="display:block!important;visibility:visible!important;opacity:1!important;color:#173b70!important;font-size:16px!important;font-weight:900!important;padding:10px 2px 4px!important">📅 Select Date</div>
-<input id="date" type="date" required aria-label="Select Date">
-<div style="display:block!important;visibility:visible!important;opacity:1!important;color:#173b70!important;font-size:16px!important;font-weight:900!important;padding:10px 2px 4px!important">🕒 Select Time</div>
-<input id="time" type="time" required aria-label="Select Time">
+<div class="dateTimeWrap"><span class="dateTimePlaceholder">📅 Select Date</span><input id="date" type="date" required aria-label="Select Date"></div>
+<div class="dateTimeWrap"><span class="dateTimePlaceholder">🕒 Select Time</span><input id="time" type="time" required aria-label="Select Time"></div>
 <textarea id="address" placeholder="Your Address" required></textarea>
 <textarea id="extra" placeholder="Additional Information"></textarea>
 <button class="primary">Submit Booking</button>
@@ -434,6 +432,8 @@ document.getElementById("appBanner").innerHTML=
 }
 renderAds();
 document.getElementById("tickerText").textContent=ticker;
+// Show date/time hints inside their fields until a value is selected.
+document.querySelectorAll(".dateTimeWrap input").forEach(field=>{const wrap=field.closest(".dateTimeWrap");const sync=()=>wrap.classList.toggle("has-value",!!field.value);field.addEventListener("input",sync);field.addEventListener("change",sync);sync();});
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
 // Remember customer contact details on this device so repeat bookings are quicker.
