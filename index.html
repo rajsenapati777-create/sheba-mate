@@ -439,7 +439,27 @@ button.disabled=true; message.textContent="Sending your booking...";
 try{
  const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
- message.textContent="Booking submitted successfully. Reference: "+saved.id;
+ message.replaceChildren();
+ const successText=document.createElement("p");
+ successText.textContent="Booking submitted successfully! Your Booking ID is:";
+ const reference=document.createElement("strong");
+ reference.textContent=saved.id;
+ reference.style.display="block";
+ reference.style.margin="8px 0";
+ reference.style.userSelect="all";
+ const copyButton=document.createElement("button");
+ copyButton.type="button";
+ copyButton.className="primary";
+ copyButton.textContent="Copy Booking ID";
+ copyButton.addEventListener("click",async()=>{
+   try{
+     await navigator.clipboard.writeText(saved.id);
+     copyButton.textContent="Copied ✓";
+   }catch(copyError){
+     window.prompt("Copy your Booking ID:",saved.id);
+   }
+ });
+ message.append(successText,reference,copyButton);
  try {
    const localOrders=load("sm2_orders",[]);
    localOrders.push({...booking,createdAt:null,id:saved.id});
@@ -447,7 +467,7 @@ try{
  } catch(cacheError) {
    console.warn("Booking saved to Firebase, but local order history could not be cached.",cacheError);
  }
- document.getElementById("ordersPhone").value=booking.phone; this.reset();
+ this.reset();
 }catch(error){
  console.error("Booking submission failed",error);
  const reason=error?.code || error?.message || String(error) || "Unknown error";
