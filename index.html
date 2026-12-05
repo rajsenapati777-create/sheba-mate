@@ -431,6 +431,31 @@ renderAds();
 document.getElementById("tickerText").textContent=ticker;
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
 function support(){window.open("https://wa.me/"+supportNumber,"_blank")}
+// Remember customer contact details on this device so repeat bookings are quicker.
+const customerProfileKey="sm2_customer_profile";
+function loadCustomerProfile(){
+ try{
+  const profile=JSON.parse(localStorage.getItem(customerProfileKey)||"{}");
+  if(profile.name)document.getElementById("customer").value=profile.name;
+  if(profile.phone)document.getElementById("phone").value=profile.phone;
+  if(profile.address)document.getElementById("address").value=profile.address;
+ }catch(error){console.warn("Could not load saved customer details.",error);}
+}
+function saveCustomerProfile(){
+ try{
+  localStorage.setItem(customerProfileKey,JSON.stringify({
+   name:document.getElementById("customer").value.trim(),
+   phone:document.getElementById("phone").value.trim(),
+   address:document.getElementById("address").value.trim()
+  }));
+ }catch(error){console.warn("Could not save customer details on this device.",error);}
+}
+["customer","phone","address"].forEach(id=>{
+ const field=document.getElementById(id);
+ field.addEventListener("input",saveCustomerProfile);
+ field.addEventListener("change",saveCustomerProfile);
+});
+loadCustomerProfile();
 document.getElementById("bookingForm").addEventListener("submit", async function(e){
 e.preventDefault();
 const message=document.getElementById("bookingMessage");
@@ -442,15 +467,17 @@ try{
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
  message.replaceChildren();
  message.className="bookingSuccessBox";
+ message.style.cssText="display:block;margin:14px 0;padding:14px;border:1px solid #a8dfbf;border-left:5px solid #159653;border-radius:12px;background:#effbf3;color:#174d31;";
  const successText=document.createElement("p");
  successText.className="bookingSuccessTitle";
+ successText.style.cssText="margin:0 0 10px;color:#087a43;font-size:17px;font-weight:800;line-height:1.4;";
  successText.textContent="✓ Booking submitted successfully!";
  const referenceLabel=document.createElement("p");
  referenceLabel.textContent="Your Booking ID:";
- referenceLabel.style.margin="0";
- referenceLabel.style.fontWeight="700";
+ referenceLabel.style.cssText="margin:0;color:#174d31;font-weight:700;";
  const reference=document.createElement("strong");
  reference.className="bookingSuccessId";
+ reference.style.cssText="display:block;margin:8px 0 12px;padding:11px 12px;border-radius:9px;background:#eaf2ff;border:1px solid #b9d2ff;color:#064bb5;font-size:18px;font-weight:900;letter-spacing:.4px;overflow-wrap:anywhere;user-select:all;";
  reference.textContent=saved.id;
  const copyButton=document.createElement("button");
  copyButton.type="button";
@@ -474,6 +501,7 @@ try{
    console.warn("Booking saved to Firebase, but local order history could not be cached.",cacheError);
  }
  this.reset();
+ loadCustomerProfile();
 }catch(error){
  console.error("Booking submission failed",error);
  const reason=error?.code || error?.message || String(error) || "Unknown error";
