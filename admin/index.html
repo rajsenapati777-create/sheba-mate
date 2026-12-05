@@ -316,12 +316,26 @@ document.getElementById("addCategoryButton").addEventListener("click", async () 
 });
 
 const recentlyUpdatedBookingStatuses = new Map();
+let bookingServiceImageCache = null;
+async function getBookingServiceImages() {
+  if (bookingServiceImageCache) return bookingServiceImageCache;
+  const snapshot = await getDocs(collection(db, "services"));
+  bookingServiceImageCache = new Map();
+  snapshot.forEach(serviceDoc => {
+    const service = serviceDoc.data();
+    if (service.name && service.image) bookingServiceImageCache.set(service.name.trim().toLowerCase(), service.image);
+  });
+  return bookingServiceImageCache;
+}
 
 function loadAdminBookings() {
   const container = document.getElementById("bookingRecords");
   container.textContent = "Loading customer bookings...";
-  onSnapshot(collection(db, "bookings"), (snapshot) => {
+  onSnapshot(collection(db, "bookings"), async (snapshot) => {
     container.innerHTML = "";
+    let serviceImages = new Map();
+    try { serviceImages = await getBookingServiceImages(); }
+    catch (error) { console.warn("Could not load service photos for bookings.", error); }
     if (snapshot.empty) {
       container.textContent = "No customer bookings received yet.";
       return;
@@ -333,6 +347,15 @@ function loadAdminBookings() {
       const item = bookingDoc.data();
       const row = document.createElement("div");
       row.className = "item";
+      const servicePhoto = serviceImages.get(String(item.service || "").trim().toLowerCase());
+      if (servicePhoto) {
+        const image = document.createElement("img");
+        image.src = servicePhoto;
+        image.alt = (item.service || "Booked service") + " photo";
+        image.loading = "lazy";
+        image.style.cssText = "display:block;width:100%;max-width:180px;height:112px;object-fit:cover;border-radius:10px;margin:0 0 10px;";
+        row.appendChild(image);
+      }
       const details = document.createElement("p");
       details.textContent = [
         "Booking ID: " + bookingDoc.id,
