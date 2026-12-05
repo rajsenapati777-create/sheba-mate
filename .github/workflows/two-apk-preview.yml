@@ -22,6 +22,10 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      SHEBAMATE_KEYSTORE_BASE64: ${{ secrets.SHEBAMATE_KEYSTORE_BASE64 }}
+      SHEBAMATE_KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
+      SHEBAMATE_KEY_ALIAS: ${{ secrets.SHEBAMATE_KEY_ALIAS }}
+      SHEBAMATE_KEY_PASSWORD: ${{ secrets.SHEBAMATE_KEY_PASSWORD }}
     steps:
       - name: Checkout preview branch
         uses: actions/checkout@v4
@@ -45,9 +49,45 @@ jobs:
         run: |
           npm install
           npm run build:web
-      - name: Build customer debug APK
+      - name: Configure persistent customer signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SHEBAMATE_KEYSTORE_BASE64 SHEBAMATE_KEYSTORE_PASSWORD SHEBAMATE_KEY_ALIAS SHEBAMATE_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          mkdir -p "$HOME/.android"
+          printf '%s' "$SHEBAMATE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
+      - name: Build customer APK with stable signature and increasing version
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SHEBAMATE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SHEBAMATE_KEY_PASSWORD }}
         run: |
           npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          run = int(os.environ['GITHUB_RUN_NUMBER'])
+          s = re.sub(r'versionCode\\s+\\d+', f'versionCode {100000 + run}', s, count=1)
+          s = re.sub(r'versionName\\s+"[^"]*"', f'versionName "1.0.{run}"', s, count=1)
+          p.write_text(s)
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          marker = '    buildTypes {'
+          signing = '''    signingConfigs {\n        debug {\n            storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")\n            storePassword System.getenv("KEYSTORE_PASSWORD")\n            keyAlias System.getenv("KEY_ALIAS")\n            keyPassword System.getenv("KEY_PASSWORD")\n        }\n    }\n'''
+          if marker not in s:
+              raise SystemExit('Could not find Android buildTypes block; refusing to build unsigned APK')
+          s = s.replace(marker, signing + marker, 1)
+          s = re.sub(r'debug\\s*\\{', 'debug {\n            signingConfig signingConfigs.debug', s, count=1)
+          p.write_text(s)
+          PY
           cd android
           ./gradlew assembleDebug
       - name: Upload customer APK
