@@ -60,8 +60,8 @@ jobs:
             fi
           done
           mkdir -p "$HOME/.android"
-          printf '%s' "$SHEBAMATE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
-          test -s "$HOME/.android/debug.keystore"
+          printf '%s' "$SHEBAMATE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/shebamate-preview.jks"
+          test -s "$HOME/.android/shebamate-preview.jks"
       - name: Build customer APK with stable signature and increasing version
         env:
           KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
@@ -71,21 +71,28 @@ jobs:
           npx cap add android
           python3 - <<'PY'
           from pathlib import Path
-          import os, re
+          import os
           p = Path('android/app/build.gradle')
           s = p.read_text()
           run = int(os.environ['GITHUB_RUN_NUMBER'])
-          s = re.sub(r'versionCode\\s+\\d+', f'versionCode {100000 + run}', s, count=1)
-          s = re.sub(r'versionName\\s+"[^"]*"', f'versionName "1.0.{run}"', s, count=1)
-          p.write_text(s)
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
+          s = s.replace('versionCode 1', f'versionCode {100000 + run}', 1)
+          s = s.replace('versionName "1.0"', f'versionName "1.0.{run}"', 1)
+          lines = [
+              '    signingConfigs {',
+              '        preview {',
+              '            storeFile file(System.getProperty("user.home") + "/.android/shebamate-preview.jks")',
+              '            storePassword System.getenv("KEYSTORE_PASSWORD")',
+              '            keyAlias System.getenv("KEY_ALIAS")',
+              '            keyPassword System.getenv("KEY_PASSWORD")',
+              '        }',
+              '    }'
+          ]
           marker = '    buildTypes {'
-          signing = '''    signingConfigs {\n        debug {\n            storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")\n            storePassword System.getenv("KEYSTORE_PASSWORD")\n            keyAlias System.getenv("KEY_ALIAS")\n            keyPassword System.getenv("KEY_PASSWORD")\n        }\n    }\n'''
           if marker not in s:
-              raise SystemExit('Could not find Android buildTypes block; refusing to build unsigned APK')
-          s = s.replace(marker, signing + marker, 1)
-          s = re.sub(r'debug\\s*\\{', 'debug {\n            signingConfig signingConfigs.debug', s, count=1)
+              raise SystemExit('Could not find Android buildTypes block')
+          s = s.replace(marker, '\n'.join(lines) + '\n' + marker + '\n        debug {\n            signingConfig signingConfigs.preview\n        }', 1)
+          if 'versionCode 1' in s or 'signingConfig signingConfigs.preview' not in s:
+              raise SystemExit('Customer APK version/signing configuration failed')
           p.write_text(s)
           PY
           cd android
