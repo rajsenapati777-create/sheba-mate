@@ -153,7 +153,7 @@ button{cursor:pointer}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
   authDomain: "shebamate.firebaseapp.com",
@@ -166,7 +166,7 @@ const firebaseConfig = {
 try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
-  window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp };
+  window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -455,21 +455,35 @@ try{
 }
 finally{button.disabled=false;}
 });
-function showMyOrders(){
+async function showMyOrders(){
 let phone=document.getElementById("ordersPhone").value.trim();
 let list=document.getElementById("myOrdersList");
 list.innerHTML="";
 if(!phone){list.textContent="Please enter your booking mobile number.";return}
 let orders=load("sm2_orders",[]).filter(o=>String(o.phone).trim()===phone);
-if(!orders.length){list.textContent="No orders found for this mobile number.";return}
-orders.slice().reverse().forEach(o=>{
-let card=document.createElement("div");card.className="orderCard";
-let title=document.createElement("b");title.textContent=o.service;card.appendChild(title);
-let details=document.createElement("p");details.textContent="Order: "+o.id+" | Date: "+o.date+" | Time: "+o.time;card.appendChild(details);
-let address=document.createElement("p");address.textContent="Address: "+o.address;card.appendChild(address);
-let status=document.createElement("span");status.className="status";status.textContent="Status: "+(o.status||"Pending");card.appendChild(status);
-list.appendChild(card);
-});
+if(!orders.length){list.textContent="No orders found for this mobile number on this device.";return}
+list.textContent="Checking latest order statuses...";
+const cards=[];
+for(const o of orders.slice().reverse()){
+ let latestStatus=o.status||"Pending";
+ try{
+  if(window.shebaMateFirebase?.db && o.id && window.shebaMateFirebase.getDoc){
+   const trackingRef=window.shebaMateFirebase.doc(window.shebaMateFirebase.db,"orderTracking",o.id);
+   const tracking=await window.shebaMateFirebase.getDoc(trackingRef);
+   if(tracking.exists()) latestStatus=tracking.data().status||latestStatus;
+  }
+ }catch(error){console.warn("Could not refresh order status",o.id,error);}
+ o.status=latestStatus;
+ const card=document.createElement("div");card.className="orderCard";
+ const title=document.createElement("b");title.textContent=o.service;card.appendChild(title);
+ const details=document.createElement("p");details.textContent="Order: "+o.id+" | Date: "+o.date+" | Time: "+o.time;card.appendChild(details);
+ const address=document.createElement("p");address.textContent="Address: "+o.address;card.appendChild(address);
+ const status=document.createElement("span");status.className="status";status.textContent="Status: "+latestStatus;card.appendChild(status);
+ cards.push(card);
+}
+try{localStorage.setItem("sm2_orders",JSON.stringify(orders));}catch(error){}
+list.innerHTML="";
+cards.forEach(card=>list.appendChild(card));
 }
 </script>
 </body>
