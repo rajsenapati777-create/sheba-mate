@@ -27,6 +27,8 @@ small{color:#68758b}
 #loginMessage{color:#b42318;min-height:20px;font-size:13px}
 #logoutButton{background:#fff;color:#20385f}
 @media(max-width:520px){header{align-items:flex-start}header h2{font-size:20px}.grid{grid-template-columns:1fr}}
+.booking-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.booking-field{background:#fff;border:1px solid #e3e8f1;border-radius:8px;padding:9px;min-width:0}.booking-field strong{display:block;color:#68758b;font-size:12px;margin-bottom:5px}.booking-field span{display:block;color:#20283a;font-size:14px;overflow-wrap:anywhere;line-height:1.45}.booking-field.wide{grid-column:1/-1}
+@media(max-width:520px){.booking-details{grid-template-columns:1fr}.booking-field.wide{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -365,11 +367,28 @@ function loadAdminBookings() {
         image.style.cssText = "display:block;width:100%;max-width:180px;height:112px;object-fit:cover;border-radius:10px;margin:0 0 10px;";
         row.appendChild(image);
       }
-      const details = document.createElement("p");
-      details.textContent = [
-        "Booking ID: " + bookingDoc.id,
-        item.name, item.phone, item.service, item.date, item.time, item.address, item.extra
-      ].filter(Boolean).join(" · ");
+      const details = document.createElement("div");
+      details.className = "booking-details";
+      const bookingFields = [
+        ["Booking ID", bookingDoc.id, true],
+        ["Customer Name", item.name, false],
+        ["Phone", item.phone, false],
+        ["Service", item.service, false],
+        ["Date & Time", [item.date, item.time].filter(Boolean).join(" · "), false],
+        ["Address", item.address, true],
+        ["Additional Note", item.extra, true]
+      ];
+      bookingFields.forEach(([label, value, wide]) => {
+        if (!value) return;
+        const field = document.createElement("div");
+        field.className = "booking-field" + (wide ? " wide" : "");
+        const heading = document.createElement("strong");
+        heading.textContent = label;
+        const content = document.createElement("span");
+        content.textContent = value;
+        field.append(heading, content);
+        details.appendChild(field);
+      });
       const status = document.createElement("select");
       ["Pending", "Accepted", "In Progress", "Completed", "Cancelled"].forEach((value) => {
         const option = document.createElement("option");
