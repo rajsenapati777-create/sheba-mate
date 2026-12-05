@@ -347,7 +347,8 @@ function loadAdminBookings() {
       const item = bookingDoc.data();
       const row = document.createElement("div");
       row.className = "item";
-      const servicePhoto = serviceImages.get(String(item.service || "").trim().toLowerCase());
+      const bookedServiceName = String(item.service || "").trim().split(" - ")[0].trim().toLowerCase();
+      const servicePhoto = serviceImages.get(bookedServiceName);
       if (servicePhoto) {
         const image = document.createElement("img");
         image.src = servicePhoto;
