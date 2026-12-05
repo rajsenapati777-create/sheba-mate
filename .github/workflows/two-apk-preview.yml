@@ -1,0 +1,101 @@
+name: Build ShebaMate Preview APKs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  customer-apk:
+    name: Customer App APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/two-apk-build
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install dependencies and prepare customer app
+        run: |
+          npm install
+          npm run build:web
+      - name: Build customer debug APK
+        run: |
+          npx cap add android
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload customer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShebaMate-Customer-Preview-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  admin-apk:
+    name: Admin App APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/two-apk-build
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install dependencies and prepare admin app
+        run: |
+          npm install
+          mkdir -p www
+          cp admin/index.html www/index.html
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.shebamate.admin",
+            "appName": "ShebaMate Admin",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+      - name: Build admin debug APK
+        run: |
+          npx cap add android
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShebaMate-Admin-Preview-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
