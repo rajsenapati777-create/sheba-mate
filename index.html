@@ -510,10 +510,11 @@ loadCustomerProfile();
       api.getDocs(api.collection(api.db, "serviceAreas")),
       api.getDoc(api.doc(api.db, "settings", "serviceCoverage"))
     ]);
-    const enabled = areas.docs.map(d => ({name:String(d.data().name || "").trim(), enabled:d.data().enabled !== false}))
+    const enabled = areas.docs.map(d => ({name:String(d.data().name || "").trim(), aliases:Array.isArray(d.data().aliases) ? d.data().aliases : [], enabled:d.data().enabled !== false}))
       .filter(x => x.name && x.enabled);
-    document.getElementById("serviceAreaSuggestions").innerHTML = enabled
-      .map(x => '<option value="' + escapeHTML(x.name) + '"></option>').join("");
+    const suggestions = [...new Set(enabled.flatMap(x => [x.name, ...x.aliases]).filter(Boolean))];
+    document.getElementById("serviceAreaSuggestions").innerHTML = suggestions
+      .map(name => '<option value="' + escapeHTML(name) + '"></option>').join("");
     const restricted = coverage.exists() && coverage.data().enabled === true;
     hint.textContent = restricted
       ? "Service areas: " + (enabled.map(x => x.name).join(", ") || "No areas currently enabled")
@@ -540,14 +541,14 @@ try{
    ]);
    const restricted = coverageSnap.exists() && coverageSnap.data().enabled === true;
    const enabledAreas = areasSnap.docs
-     .map(d => ({ name: String(d.data().name || "").trim(), enabled: d.data().enabled !== false }))
+     .map(d => ({ id:d.id, name: String(d.data().name || "").trim(), aliases: Array.isArray(d.data().aliases) ? d.data().aliases : [], enabled: d.data().enabled !== false }))
      .filter(x => x.name && x.enabled);
    const normalize = value => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
    const normalizedAddress = normalize(addressValue);
    const match = enabledAreas.find(area => {
-     const normalizedArea = normalize(area.name);
-     return normalizedArea && (normalizedAddress.includes(normalizedArea) ||
-       (normalizedAddress.length >= 4 && normalizedArea.includes(normalizedAddress)));
+     const areaTerms = [area.name, ...area.aliases].map(normalize).filter(Boolean);
+     return areaTerms.some(term => normalizedAddress.includes(term) ||
+       (normalizedAddress.length >= 4 && term.includes(normalizedAddress)));
    });
    if (restricted && !match) {
      button.disabled = false;
