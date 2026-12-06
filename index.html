@@ -170,7 +170,16 @@ try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
+  window.dispatchEvent(new Event("shebaMateFirebaseReady"));
   window.shebaMateFirebaseStatus = "connecting";
+  onSnapshot(doc(db, "settings", "whatsapp"), (settingsSnapshot) => {
+    const savedNumber = settingsSnapshot.exists() ? String(settingsSnapshot.data().number || "").replace(/\D/g, "") : "";
+    if (savedNumber.length >= 10 && savedNumber.length <= 15) {
+      supportNumber = savedNumber;
+      localStorage.setItem("sm2_support", savedNumber);
+    }
+  }, (error) => console.error("ShebaMate WhatsApp settings listener failed", error));
+
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
       .filter(b => b.position === "top" && b.image)
@@ -254,7 +263,7 @@ const defaultServices=[
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch(e){return fallback}}
 let services=load("sm2_services",defaultServices);
 window.addEventListener("shebaMateServicesLoaded", (event) => {
-  if (!Array.isArray(event.detail) || !event.detail.length) return;
+  if (!Array.isArray(event.detail)) return;
   services = event.detail;
   renderServices();
   renderBanners();
@@ -532,7 +541,7 @@ try{
  message.append(successText,referenceLabel,reference,copyButton);
  try {
    const localOrders=load("sm2_orders",[]);
-   localOrders.push({id:saved.id,service:booking.service,serviceName:booking.service.split(" - ")[0].trim(),date:booking.date,time:booking.time,status:"Pending",savedAt:new Date().toISOString()});
+   localOrders.push({id:saved.id,name:booking.name,service:booking.service,serviceName:booking.service.split(" - ")[0].trim(),date:booking.date,time:booking.time,address:booking.address,extra:booking.extra,status:"Pending",savedAt:new Date().toISOString()});
    localStorage.setItem("sm2_orders",JSON.stringify(localOrders));
    renderSavedBookingIds();
  } catch(cacheError) {
@@ -547,8 +556,9 @@ try{
 }
 finally{button.disabled=false;}
 });
-function renderSavedBookingIds(){
+async function renderSavedBookingIds(){
  const list=document.getElementById("myOrdersList");
+ if(!list)return;
  list.innerHTML="";
  const localOrders=load("sm2_orders",[]);
  if(!Array.isArray(localOrders)||!localOrders.length){
@@ -556,40 +566,55 @@ function renderSavedBookingIds(){
   return;
  }
  const heading=document.createElement("h3");
- heading.textContent="Your Saved Booking IDs";
+ heading.textContent="Your Orders";
  list.appendChild(heading);
- localOrders.slice().reverse().forEach(order=>{
-  if(!order||!order.id)return;
+ const firebase=window.shebaMateFirebase;
+ const cards=localOrders.slice().reverse().filter(order=>order&&order.id);
+ for(const order of cards){
   const card=document.createElement("div");card.className="orderCard";
-  const bookedValue=String(order.serviceName || order.service || "").trim().replace(/\\s+/g," ").toLowerCase();
-  const matchedService=services
-   .slice()
-   .sort((a,b)=>String(b.name||"").length-String(a.name||"").length)
-   .find(service=>{
-    const serviceName=String(service.name||"").trim().replace(/\\s+/g," ").toLowerCase();
-    return serviceName && (bookedValue===serviceName || bookedValue.startsWith(serviceName+" - "));
-   });
+  const bookedValue=String(order.serviceName || order.service || "").trim().replace(/\s+/g," ").toLowerCase();
+  const matchedService=services.slice().sort((a,b)=>String(b.name||"").length-String(a.name||"").length).find(service=>{
+   const serviceName=String(service.name||"").trim().replace(/\s+/g," ").toLowerCase();
+   return serviceName && (bookedValue===serviceName || bookedValue.startsWith(serviceName+" - "));
+  });
   if(matchedService?.image){
    const photo=document.createElement("img");
-   photo.src=matchedService.image;
-   photo.alt=(matchedService.name||"Booked service")+" photo";
-   photo.loading="lazy";
+   photo.src=matchedService.image;photo.alt=(matchedService.name||"Booked service")+" photo";photo.loading="lazy";
    photo.style.cssText="display:block;width:100%;max-width:180px;height:112px;object-fit:cover;border-radius:10px;margin:0 0 10px;";
    card.appendChild(photo);
   }
-  const idLine=document.createElement("p");
-  idLine.textContent="Booking ID: "+order.id;
+  const idLine=document.createElement("p");idLine.textContent="Booking ID: "+order.id;
+  const serviceLine=document.createElement("p");serviceLine.textContent="Service: "+(order.service||order.serviceName||"ShebaMate service");
+  const dateLine=document.createElement("p");dateLine.textContent="Date: "+(order.date||"Not specified");
+  const timeLine=document.createElement("p");timeLine.textContent="Time: "+(order.time||"Not specified");
+  const nameLine=document.createElement("p");nameLine.textContent="Customer: "+(order.name||"");
+  const addressLine=document.createElement("p");addressLine.textContent="Address: "+(order.address||"");
+  const extraLine=document.createElement("p");extraLine.textContent="Note: "+(order.extra||"");
+  const status=document.createElement("span");status.className="status";status.textContent="Status: "+(order.status||"Pending");
+  card.append(idLine,nameLine,serviceLine,dateLine,timeLine,addressLine,extraLine,status);
   const copy=document.createElement("button");copy.type="button";copy.className="primary";copy.textContent="Copy Booking ID";
-  copy.addEventListener("click",async()=>{
-   try{await navigator.clipboard.writeText(order.id);copy.textContent="Copied ✓";}
-   catch(error){window.prompt("Copy your Booking ID:",order.id);}
-  });
-  card.append(idLine,copy);
-  if(order.service){const service=document.createElement("p");service.textContent="Service: "+order.service;card.appendChild(service);}
-  if(order.date){const date=document.createElement("p");date.textContent="Date: "+order.date;card.appendChild(date);}
+  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(order.id);copy.textContent="Copied ✓";}catch(error){window.prompt("Copy your Booking ID:",order.id);}});
+  card.appendChild(copy);
   list.appendChild(card);
- });
+  if(firebase?.db&&firebase.doc&&firebase.getDoc){
+   try{
+    const trackingRef=firebase.doc(firebase.db,"orderTracking",order.id);
+    const tracking=await firebase.getDoc(trackingRef);
+    if(tracking.exists()){
+     const data=tracking.data();
+     status.textContent="Status: "+(data.status||order.status||"Pending");
+     if(data.updatedAt?.toDate){
+      const updated=document.createElement("p");updated.textContent="Last updated: "+data.updatedAt.toDate().toLocaleString();card.insertBefore(updated,copy);
+     }
+    }
+   }catch(error){
+    console.warn("Could not refresh saved order status from Firestore.",error);
+    status.textContent="Status: temporarily unavailable";
+   }
+  }
+ }
 }
+window.addEventListener("shebaMateFirebaseReady",renderSavedBookingIds);
 async function showMyOrders(){
 const reference=document.getElementById("ordersReference").value.trim();
 const list=document.getElementById("myOrdersList");
