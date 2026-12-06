@@ -240,7 +240,7 @@ async function loadWhatsAppSettings() {
 }
 
 saveWhatsappSettingsButton.addEventListener("click", async () => {
-  const number = whatsappNumberInput.value.replace(/\\D/g, "");
+  const number = whatsappNumberInput.value.replace(/\D/g, "");
   if (number.length < 10 || number.length > 15) {
     whatsappMessage.textContent = "Enter a valid number with country code (10–15 digits).";
     return;
