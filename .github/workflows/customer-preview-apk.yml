@@ -1,0 +1,106 @@
+name: Build ShebaMate Customer Preview APK
+
+on:
+  push:
+    branches:
+      - preview/customer-empty-services-fix
+    paths:
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/customer-preview-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-apk:
+    name: Customer App Preview APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      SHEBAMATE_KEYSTORE_BASE64: ${{ secrets.SHEBAMATE_KEYSTORE_BASE64 }}
+      SHEBAMATE_KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
+      SHEBAMATE_KEY_ALIAS: ${{ secrets.SHEBAMATE_KEY_ALIAS }}
+      SHEBAMATE_KEY_PASSWORD: ${{ secrets.SHEBAMATE_KEY_PASSWORD }}
+    steps:
+      - name: Checkout this customer preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/customer-empty-services-fix
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install dependencies and prepare customer app
+        run: |
+          npm install
+          npm run build:web
+      - name: Configure persistent customer signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SHEBAMATE_KEYSTORE_BASE64 SHEBAMATE_KEYSTORE_PASSWORD SHEBAMATE_KEY_ALIAS SHEBAMATE_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          mkdir -p "$HOME/.android"
+          printf '%s' "$SHEBAMATE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/shebamate-preview.jks"
+          test -s "$HOME/.android/shebamate-preview.jks"
+      - name: Build signed customer APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SHEBAMATE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SHEBAMATE_KEY_PASSWORD }}
+        run: |
+          npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          run = int(os.environ['GITHUB_RUN_NUMBER'])
+          version_code = 100000 + run
+          version_name = f'1.0.{run}'
+          s = s.replace('versionCode 1', f'versionCode {version_code}', 1)
+          s = s.replace('versionName "1.0"', f'versionName "{version_name}"', 1)
+          lines = [
+              '    signingConfigs {',
+              '        preview {',
+              '            storeFile file(System.getProperty("user.home") + "/.android/shebamate-preview.jks")',
+              '            storePassword System.getenv("KEYSTORE_PASSWORD")',
+              '            keyAlias System.getenv("KEY_ALIAS")',
+              '            keyPassword System.getenv("KEY_PASSWORD")',
+              '        }',
+              '    }'
+          ]
+          marker = '    buildTypes {'
+          if marker not in s:
+              raise SystemExit('Could not find Android buildTypes block')
+          s = s.replace(marker, '\n'.join(lines) + '\n' + marker + '\n        debug {\n            signingConfig signingConfigs.preview\n        }', 1)
+          if f'versionCode {version_code}' not in s or f'versionName "{version_name}"' not in s or 'signingConfig signingConfigs.preview' not in s:
+              raise SystemExit('Customer APK version/signing configuration failed')
+          p.write_text(s)
+          PY
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload customer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShebaMate-Customer-Preview-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
