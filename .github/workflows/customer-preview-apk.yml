@@ -4,7 +4,7 @@ name: Build ShebaMate Customer Preview APK
 on:
   push:
     branches:
-      - preview/customer-empty-services-fix
+      - preview/customer-orders-firebase-status
     paths:
       - "index.html"
       - "package.json"
@@ -29,7 +29,7 @@ jobs:
       - name: Checkout this customer preview branch
         uses: actions/checkout@v4
         with:
-          ref: preview/customer-empty-services-fix
+          ref: preview/customer-orders-firebase-status
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
