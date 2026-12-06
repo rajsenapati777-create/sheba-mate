@@ -170,6 +170,7 @@ try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
+  window.dispatchEvent(new Event("shebaMateFirebaseReady"));
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
