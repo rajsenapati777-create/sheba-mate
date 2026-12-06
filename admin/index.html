@@ -113,10 +113,13 @@ small{color:#68758b}
 </section>
 <section id="locations">
 <h3>Service Location Management</h3>
-<label>Area Name</label><input placeholder="Enter service area">
-<button type="button">Add Area</button>
-<div class="item">Add · Edit · Enable/Disable · Remove service areas</div>
-<p><small>Customers will be informed when service is unavailable in their area.</small></p>
+<label><input id="coverageEnabled" type="checkbox" style="width:auto;margin-right:8px"> Restrict bookings to enabled service areas</label>
+<p><small>Turn this OFF to accept bookings from all locations. Turn it ON to allow only the areas enabled below.</small></p>
+<label for="newServiceAreaName">Add Service Area / Locality</label>
+<input id="newServiceAreaName" maxlength="60" placeholder="e.g. Howrah, Andul, Uluberia">
+<button id="addServiceAreaButton" type="button">Add Area</button>
+<p id="serviceAreaMessage" role="status"></p>
+<div id="serviceAreaRecords"><small>Loading service areas...</small></div>
 </section>
 <section id="banners">
 <h3>Banner Management</h3>
@@ -142,9 +145,10 @@ small{color:#68758b}
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
-<label>WhatsApp Number</label>
-<input placeholder="Country code + mobile number">
-<button type="button">Save WhatsApp Settings</button>
+<label for="whatsappNumber">WhatsApp Number (country code + mobile number)</label>
+<input id="whatsappNumber" type="tel" inputmode="numeric" placeholder="e.g. 919876543210">
+<button id="saveWhatsAppButton" type="button">Save WhatsApp Settings</button>
+<p id="whatsappMessage" role="status"></p>
 </section>
 <section id="orders">
 <h3>Customer Orders</h3>
@@ -232,6 +236,8 @@ function showAdmin(user) {
     loadAdminServices();
     loadAdminBookings();
     loadAdminCategories();
+    loadServiceAreas();
+    loadWhatsAppSettings();
   }
   if (user && !authorised) signOut(auth);
 }
@@ -363,6 +369,130 @@ document.getElementById("addCategoryButton").addEventListener("click", async () 
     categoryMessage.textContent = name + " added. It is now available in Service Category.";
   } catch (error) {
     categoryMessage.textContent = "Category add failed: " + (error.code || error.message || "unknown error");
+  } finally { button.disabled = false; }
+});
+
+// Service coverage: admin-managed areas and one global restriction switch.
+const serviceAreaRecords = document.getElementById("serviceAreaRecords");
+const serviceAreaMessage = document.getElementById("serviceAreaMessage");
+const coverageEnabledInput = document.getElementById("coverageEnabled");
+let adminServiceAreas = [];
+function renderServiceAreaRecords() {
+  serviceAreaRecords.innerHTML = "";
+  if (!adminServiceAreas.length) {
+    serviceAreaRecords.textContent = "No service areas added yet.";
+    return;
+  }
+  adminServiceAreas.forEach(area => {
+    const row = document.createElement("div"); row.className = "item";
+    const name = document.createElement("input"); name.maxLength = 60; name.value = area.name;
+    name.setAttribute("aria-label", "Service area name");
+    const save = document.createElement("button"); save.type = "button"; save.textContent = "Save Name";
+    save.addEventListener("click", async () => {
+      const value = name.value.trim();
+      if (!value) { serviceAreaMessage.textContent = "Area name cannot be empty."; return; }
+      if (adminServiceAreas.some(x => x.id !== area.id && x.name.toLowerCase() === value.toLowerCase())) {
+        serviceAreaMessage.textContent = "This area already exists."; return;
+      }
+      save.disabled = true;
+      try {
+        await updateDoc(doc(db, "serviceAreas", area.id), { name: value, updatedAt: serverTimestamp() });
+        area.name = value; serviceAreaMessage.textContent = "Area name saved.";
+      } catch (error) { serviceAreaMessage.textContent = "Area save failed: " + (error.code || error.message || "unknown error"); }
+      finally { save.disabled = false; }
+    });
+    const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = area.enabled ? "Disable" : "Enable";
+    toggle.addEventListener("click", async () => {
+      toggle.disabled = true;
+      try {
+        await updateDoc(doc(db, "serviceAreas", area.id), { enabled: !area.enabled, updatedAt: serverTimestamp() });
+        area.enabled = !area.enabled; renderServiceAreaRecords(); serviceAreaMessage.textContent = "Area availability updated.";
+      } catch (error) { serviceAreaMessage.textContent = "Area update failed: " + (error.code || error.message || "unknown error"); }
+      finally { toggle.disabled = false; }
+    });
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
+    remove.addEventListener("click", async () => {
+      if (!confirm("Remove this service area?")) return;
+      remove.disabled = true;
+      try {
+        await deleteDoc(doc(db, "serviceAreas", area.id));
+        adminServiceAreas = adminServiceAreas.filter(x => x.id !== area.id);
+        renderServiceAreaRecords(); serviceAreaMessage.textContent = "Area removed.";
+      } catch (error) { serviceAreaMessage.textContent = "Area removal failed: " + (error.code || error.message || "unknown error"); }
+      finally { remove.disabled = false; }
+    });
+    const state = document.createElement("small"); state.textContent = area.enabled ? "Available to customers" : "Unavailable to customers";
+    row.append(name, save, toggle, remove, state); serviceAreaRecords.appendChild(row);
+  });
+}
+async function loadServiceAreas() {
+  serviceAreaRecords.textContent = "Loading service areas...";
+  try {
+    const [areas, settings] = await Promise.all([
+      getDocs(collection(db, "serviceAreas")),
+      getDoc(doc(db, "settings", "serviceCoverage"))
+    ]);
+    adminServiceAreas = areas.docs.map(d => ({ id: d.id, name: d.data().name || "", enabled: d.data().enabled !== false }))
+      .sort((x, y) => x.name.localeCompare(y.name));
+    coverageEnabledInput.checked = settings.exists() && settings.data().enabled === true;
+    renderServiceAreaRecords();
+    serviceAreaMessage.textContent = adminServiceAreas.length + " area(s) loaded.";
+  } catch (error) {
+    serviceAreaRecords.textContent = "Could not load service areas.";
+    serviceAreaMessage.textContent = "Location settings read failed: " + (error.code || error.message || "unknown error");
+  }
+}
+coverageEnabledInput.addEventListener("change", async () => {
+  coverageEnabledInput.disabled = true;
+  try {
+    await setDoc(doc(db, "settings", "serviceCoverage"), { enabled: coverageEnabledInput.checked, updatedAt: serverTimestamp() }, { merge: true });
+    serviceAreaMessage.textContent = coverageEnabledInput.checked
+      ? "Location restriction is ON. Customers can book only enabled areas."
+      : "Location restriction is OFF. Customers can book from any area.";
+  } catch (error) {
+    coverageEnabledInput.checked = !coverageEnabledInput.checked;
+    serviceAreaMessage.textContent = "Coverage setting save failed: " + (error.code || error.message || "unknown error");
+  } finally { coverageEnabledInput.disabled = false; }
+});
+document.getElementById("addServiceAreaButton").addEventListener("click", async () => {
+  const input = document.getElementById("newServiceAreaName"), name = input.value.trim();
+  if (!name) { serviceAreaMessage.textContent = "Enter an area name."; return; }
+  if (adminServiceAreas.some(x => x.name.toLowerCase() === name.toLowerCase())) {
+    serviceAreaMessage.textContent = "This area already exists."; return;
+  }
+  const button = document.getElementById("addServiceAreaButton"); button.disabled = true;
+  try {
+    const created = await addDoc(collection(db, "serviceAreas"), { name, enabled: true, createdAt: serverTimestamp() });
+    adminServiceAreas.push({ id: created.id, name, enabled: true });
+    adminServiceAreas.sort((x, y) => x.name.localeCompare(y.name));
+    input.value = ""; renderServiceAreaRecords(); serviceAreaMessage.textContent = name + " added and available to customers.";
+  } catch (error) { serviceAreaMessage.textContent = "Area add failed: " + (error.code || error.message || "unknown error"); }
+  finally { button.disabled = false; }
+});
+
+// WhatsApp support number is saved centrally and read by the Customer App.
+const whatsappNumberInput = document.getElementById("whatsappNumber");
+const whatsappMessage = document.getElementById("whatsappMessage");
+async function loadWhatsAppSettings() {
+  try {
+    const saved = await getDoc(doc(db, "settings", "whatsapp"));
+    if (saved.exists()) whatsappNumberInput.value = saved.data().phone || "";
+  } catch (error) {
+    whatsappMessage.textContent = "Could not load WhatsApp number: " + (error.code || error.message || "unknown error");
+  }
+}
+document.getElementById("saveWhatsAppButton").addEventListener("click", async () => {
+  const phone = whatsappNumberInput.value.replace(/\\D/g, "");
+  if (phone.length < 10 || phone.length > 15) {
+    whatsappMessage.textContent = "Enter a valid number with country code (10–15 digits)."; return;
+  }
+  const button = document.getElementById("saveWhatsAppButton"); button.disabled = true;
+  whatsappMessage.textContent = "Saving WhatsApp number...";
+  try {
+    await setDoc(doc(db, "settings", "whatsapp"), { phone, updatedAt: serverTimestamp() }, { merge: true });
+    whatsappMessage.textContent = "WhatsApp number saved. Customer App will use this number automatically.";
+  } catch (error) {
+    whatsappMessage.textContent = "WhatsApp save failed: " + (error.code || error.message || "unknown error");
   } finally { button.disabled = false; }
 });
 
