@@ -564,9 +564,9 @@ async function renderSavedBookingIds(){
  const cards=localOrders.slice().reverse().filter(order=>order&&order.id);
  for(const order of cards){
   const card=document.createElement("div");card.className="orderCard";
-  const bookedValue=String(order.serviceName || order.service || "").trim().replace(/\\s+/g," ").toLowerCase();
+  const bookedValue=String(order.serviceName || order.service || "").trim().replace(/\s+/g," ").toLowerCase();
   const matchedService=services.slice().sort((a,b)=>String(b.name||"").length-String(a.name||"").length).find(service=>{
-   const serviceName=String(service.name||"").trim().replace(/\\s+/g," ").toLowerCase();
+   const serviceName=String(service.name||"").trim().replace(/\s+/g," ").toLowerCase();
    return serviceName && (bookedValue===serviceName || bookedValue.startsWith(serviceName+" - "));
   });
   if(matchedService?.image){
