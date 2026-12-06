@@ -173,7 +173,7 @@ try {
   window.dispatchEvent(new Event("shebaMateFirebaseReady"));
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(doc(db, "settings", "whatsapp"), (settingsSnapshot) => {
-    const savedNumber = settingsSnapshot.exists() ? String(settingsSnapshot.data().number || "").replace(/\\D/g, "") : "";
+    const savedNumber = settingsSnapshot.exists() ? String(settingsSnapshot.data().number || "").replace(/\D/g, "") : "";
     if (savedNumber.length >= 10 && savedNumber.length <= 15) {
       supportNumber = savedNumber;
       localStorage.setItem("sm2_support", savedNumber);
