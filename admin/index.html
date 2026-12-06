@@ -142,9 +142,10 @@ small{color:#68758b}
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
-<label>WhatsApp Number</label>
-<input placeholder="Country code + mobile number">
-<button type="button">Save WhatsApp Settings</button>
+<label for="whatsappNumber">WhatsApp Number</label>
+<input id="whatsappNumber" type="tel" inputmode="tel" placeholder="Country code + mobile number">
+<button id="saveWhatsappSettings" type="button">Save WhatsApp Settings</button>
+<p><small id="whatsappMessage" role="status">Loading saved number…</small></p>
 </section>
 <section id="orders">
 <h3>Customer Orders</h3>
@@ -222,6 +223,40 @@ function startDashboardLiveCounts() {
   });
 }
 
+const whatsappNumberInput = document.getElementById("whatsappNumber");
+const whatsappMessage = document.getElementById("whatsappMessage");
+const saveWhatsappSettingsButton = document.getElementById("saveWhatsappSettings");
+
+async function loadWhatsAppSettings() {
+  whatsappMessage.textContent = "Loading saved number…";
+  try {
+    const saved = await getDoc(doc(db, "settings", "whatsapp"));
+    const number = saved.exists() ? String(saved.data().number || "") : "";
+    whatsappNumberInput.value = number;
+    whatsappMessage.textContent = number ? "Saved WhatsApp number loaded." : "No WhatsApp number saved yet.";
+  } catch (error) {
+    whatsappMessage.textContent = "Could not load WhatsApp number: " + (error.code || error.message || "unknown error");
+  }
+}
+
+saveWhatsappSettingsButton.addEventListener("click", async () => {
+  const number = whatsappNumberInput.value.replace(/\\D/g, "");
+  if (number.length < 10 || number.length > 15) {
+    whatsappMessage.textContent = "Enter a valid number with country code (10–15 digits).";
+    return;
+  }
+  saveWhatsappSettingsButton.disabled = true;
+  whatsappMessage.textContent = "Saving WhatsApp number…";
+  try {
+    await setDoc(doc(db, "settings", "whatsapp"), { number, updatedAt: serverTimestamp() }, { merge: true });
+    whatsappMessage.textContent = "WhatsApp number saved. Customer App will update automatically.";
+  } catch (error) {
+    whatsappMessage.textContent = "WhatsApp save failed: " + (error.code || error.message || "unknown error");
+  } finally {
+    saveWhatsappSettingsButton.disabled = false;
+  }
+});
+
 function showAdmin(user) {
   const authorised = user && user.uid === ADMIN_UID &&
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
@@ -229,6 +264,7 @@ function showAdmin(user) {
   adminApp.hidden = !authorised;
   if (authorised) {
     startDashboardLiveCounts();
+    loadWhatsAppSettings();
     loadAdminServices();
     loadAdminBookings();
     loadAdminCategories();
