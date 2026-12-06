@@ -1,3 +1,4 @@
+# Isolated customer-only preview build.
 name: Build ShebaMate Customer Preview APK
 
 on:
