@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - preview/parallel-install-test
     paths:
       - "index.html"
       - "package.json"
