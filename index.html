@@ -533,7 +533,7 @@ try{
  message.append(successText,referenceLabel,reference,copyButton);
  try {
    const localOrders=load("sm2_orders",[]);
-   localOrders.push({id:saved.id,service:booking.service,serviceName:booking.service.split(" - ")[0].trim(),date:booking.date,time:booking.time,status:"Pending",savedAt:new Date().toISOString()});
+   localOrders.push({id:saved.id,name:booking.name,service:booking.service,serviceName:booking.service.split(" - ")[0].trim(),date:booking.date,time:booking.time,address:booking.address,extra:booking.extra,status:"Pending",savedAt:new Date().toISOString()});
    localStorage.setItem("sm2_orders",JSON.stringify(localOrders));
    renderSavedBookingIds();
  } catch(cacheError) {
@@ -578,8 +578,12 @@ async function renderSavedBookingIds(){
   const idLine=document.createElement("p");idLine.textContent="Booking ID: "+order.id;
   const serviceLine=document.createElement("p");serviceLine.textContent="Service: "+(order.service||order.serviceName||"ShebaMate service");
   const dateLine=document.createElement("p");dateLine.textContent="Date: "+(order.date||"Not specified");
+  const timeLine=document.createElement("p");timeLine.textContent="Time: "+(order.time||"Not specified");
+  const nameLine=document.createElement("p");nameLine.textContent="Customer: "+(order.name||"");
+  const addressLine=document.createElement("p");addressLine.textContent="Address: "+(order.address||"");
+  const extraLine=document.createElement("p");extraLine.textContent="Note: "+(order.extra||"");
   const status=document.createElement("span");status.className="status";status.textContent="Status: "+(order.status||"Pending");
-  card.append(idLine,serviceLine,dateLine,status);
+  card.append(idLine,nameLine,serviceLine,dateLine,timeLine,addressLine,extraLine,status);
   const copy=document.createElement("button");copy.type="button";copy.className="primary";copy.textContent="Copy Booking ID";
   copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(order.id);copy.textContent="Copied ✓";}catch(error){window.prompt("Copy your Booking ID:",order.id);}});
   card.appendChild(copy);
