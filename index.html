@@ -172,7 +172,7 @@ try {
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc, getDocs };
   // Live WhatsApp support number configured in Admin Panel.
   onSnapshot(doc(db, "settings", "whatsapp"), (snapshot) => {
-    const phone = String(snapshot.data()?.phone || "").replace(/\\D/g, "");
+    const phone = String(snapshot.data()?.phone || "").replace(/\D/g, "");
     if (phone) supportNumber = phone;
   }, (error) => console.warn("WhatsApp settings unavailable; using saved fallback.", error));
   window.shebaMateFirebaseStatus = "connecting";
@@ -542,7 +542,7 @@ try{
    const enabledAreas = areasSnap.docs
      .map(d => ({ name: String(d.data().name || "").trim(), enabled: d.data().enabled !== false }))
      .filter(x => x.name && x.enabled);
-   const normalize = value => String(value || "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+   const normalize = value => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
    const normalizedAddress = normalize(addressValue);
    const match = enabledAreas.find(area => {
      const normalizedArea = normalize(area.name);
