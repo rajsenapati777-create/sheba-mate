@@ -254,7 +254,7 @@ const defaultServices=[
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch(e){return fallback}}
 let services=load("sm2_services",defaultServices);
 window.addEventListener("shebaMateServicesLoaded", (event) => {
-  if (!Array.isArray(event.detail) || !event.detail.length) return;
+  if (!Array.isArray(event.detail)) return;
   services = event.detail;
   renderServices();
   renderBanners();
