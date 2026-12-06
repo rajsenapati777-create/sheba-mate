@@ -482,7 +482,7 @@ async function loadWhatsAppSettings() {
   }
 }
 document.getElementById("saveWhatsAppButton").addEventListener("click", async () => {
-  const phone = whatsappNumberInput.value.replace(/\\D/g, "");
+  const phone = whatsappNumberInput.value.replace(/\D/g, "");
   if (phone.length < 10 || phone.length > 15) {
     whatsappMessage.textContent = "Enter a valid number with country code (10–15 digits)."; return;
   }
