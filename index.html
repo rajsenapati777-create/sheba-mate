@@ -126,7 +126,7 @@ button{cursor:pointer}
 <select id="serviceChoice" required><option value="">Select Service</option></select>
 <div class="dateTimeWrap"><span class="dateTimePlaceholder">Select Date</span><input id="date" type="date" required aria-label="Select Date"></div>
 <div class="dateTimeWrap"><span class="dateTimePlaceholder">Select Time</span><input id="time" type="time" required aria-label="Select Time"></div>
-<textarea id="address" placeholder="Your Address" required></textarea>
+<input id="address" type="text" list="serviceAreaSuggestions" placeholder="Your Address / Locality (e.g. Andul, Howrah)" autocomplete="street-address" required><datalist id="serviceAreaSuggestions"></datalist><small id="serviceAreaHint">Enter your locality and full address.</small>
 <textarea id="extra" placeholder="Additional Information"></textarea>
 <button class="primary">Submit Booking</button>
 </form>
@@ -156,7 +156,7 @@ button{cursor:pointer}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyBNjnh1VTQWG5NzRbHZgFBqhdS1jT7QtGA",
   authDomain: "shebamate.firebaseapp.com",
@@ -169,7 +169,12 @@ const firebaseConfig = {
 try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
-  window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
+  window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc, getDocs };
+  // Live WhatsApp support number configured in Admin Panel.
+  onSnapshot(doc(db, "settings", "whatsapp"), (snapshot) => {
+    const phone = String(snapshot.data()?.phone || "").replace(/\\D/g, "");
+    if (phone) supportNumber = phone;
+  }, (error) => console.warn("WhatsApp settings unavailable; using saved fallback.", error));
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -495,6 +500,28 @@ function saveCustomerProfile(){
  field.addEventListener("change",saveCustomerProfile);
 });
 loadCustomerProfile();
+// Populate area suggestions from Admin-managed service areas.
+(async function loadCustomerServiceAreas() {
+  const hint = document.getElementById("serviceAreaHint");
+  try {
+    const api = window.shebaMateFirebase;
+    if (!api?.db) return;
+    const [areas, coverage] = await Promise.all([
+      api.getDocs(api.collection(api.db, "serviceAreas")),
+      api.getDoc(api.doc(api.db, "settings", "serviceCoverage"))
+    ]);
+    const enabled = areas.docs.map(d => ({name:String(d.data().name || "").trim(), enabled:d.data().enabled !== false}))
+      .filter(x => x.name && x.enabled);
+    document.getElementById("serviceAreaSuggestions").innerHTML = enabled
+      .map(x => '<option value="' + escapeHTML(x.name) + '"></option>').join("");
+    const restricted = coverage.exists() && coverage.data().enabled === true;
+    hint.textContent = restricted
+      ? "Service areas: " + (enabled.map(x => x.name).join(", ") || "No areas currently enabled")
+      : "Location restriction is OFF — bookings are accepted from all locations.";
+  } catch (error) {
+    hint.textContent = "Enter your full address. Availability will be checked when you submit.";
+  }
+})();
 document.getElementById("bookingForm").addEventListener("submit", async function(e){
 e.preventDefault();
 const message=document.getElementById("bookingMessage");
@@ -502,7 +529,41 @@ const button=this.querySelector("button");
 if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent. Please check your connection.";return;}
 button.disabled=true; message.textContent="Sending your booking...";
 try{
- const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
+ const addressValue=document.getElementById("address").value.trim();
+ // Enforce Admin service-area policy without requiring an exact city-name-only address.
+ let serviceAreaMatch = "";
+ try {
+   const api = window.shebaMateFirebase;
+   const [coverageSnap, areasSnap] = await Promise.all([
+     api.getDoc(api.doc(api.db, "settings", "serviceCoverage")),
+     api.getDocs(api.collection(api.db, "serviceAreas"))
+   ]);
+   const restricted = coverageSnap.exists() && coverageSnap.data().enabled === true;
+   const enabledAreas = areasSnap.docs
+     .map(d => ({ name: String(d.data().name || "").trim(), enabled: d.data().enabled !== false }))
+     .filter(x => x.name && x.enabled);
+   const normalize = value => String(value || "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+   const normalizedAddress = normalize(addressValue);
+   const match = enabledAreas.find(area => {
+     const normalizedArea = normalize(area.name);
+     return normalizedArea && (normalizedAddress.includes(normalizedArea) ||
+       (normalizedAddress.length >= 4 && normalizedArea.includes(normalizedAddress)));
+   });
+   if (restricted && !match) {
+     button.disabled = false;
+     message.textContent = enabledAreas.length
+       ? "Service is not currently available in this location. Please enter a locality from the enabled service areas."
+       : "Service-area restriction is ON, but no areas are enabled yet. Please contact ShebaMate support.";
+     return;
+   }
+   serviceAreaMatch = match?.name || "";
+ } catch (areaError) {
+   button.disabled = false;
+   message.textContent = "Could not verify service availability. Please try again when your internet connection is stable.";
+   console.error("Service area check failed", areaError);
+   return;
+ }
+ const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:addressValue,serviceArea:serviceAreaMatch,extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
  // Persist customer details at submission time as a reliable fallback to input events.
  try{localStorage.setItem(customerProfileKey,JSON.stringify({name:booking.name,phone:booking.phone,address:booking.address}));}catch(profileError){console.warn("Could not save customer details.",profileError);}
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
