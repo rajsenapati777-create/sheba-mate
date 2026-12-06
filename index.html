@@ -172,6 +172,14 @@ try {
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
   window.dispatchEvent(new Event("shebaMateFirebaseReady"));
   window.shebaMateFirebaseStatus = "connecting";
+  onSnapshot(doc(db, "settings", "whatsapp"), (settingsSnapshot) => {
+    const savedNumber = settingsSnapshot.exists() ? String(settingsSnapshot.data().number || "").replace(/\\D/g, "") : "";
+    if (savedNumber.length >= 10 && savedNumber.length <= 15) {
+      supportNumber = savedNumber;
+      localStorage.setItem("sm2_support", savedNumber);
+    }
+  }, (error) => console.error("ShebaMate WhatsApp settings listener failed", error));
+
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
       .filter(b => b.position === "top" && b.image)
