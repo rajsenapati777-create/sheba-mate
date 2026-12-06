@@ -116,7 +116,9 @@ small{color:#68758b}
 <label><input id="coverageEnabled" type="checkbox" style="width:auto;margin-right:8px"> Restrict bookings to enabled service areas</label>
 <p><small>Turn this OFF to accept bookings from all locations. Turn it ON to allow only the areas enabled below.</small></p>
 <label for="newServiceAreaName">Add Service Area / Locality</label>
-<input id="newServiceAreaName" maxlength="60" placeholder="e.g. Howrah, Andul, Uluberia">
+<input id="newServiceAreaName" maxlength="60" placeholder="Main area e.g. Howrah">
+<label for="newServiceAreaAliases">Included localities (comma-separated)</label>
+<input id="newServiceAreaAliases" maxlength="300" placeholder="e.g. Andul, Sankrail, Domjur">
 <button id="addServiceAreaButton" type="button">Add Area</button>
 <p id="serviceAreaMessage" role="status"></p>
 <div id="serviceAreaRecords"><small>Loading service areas...</small></div>
@@ -168,7 +170,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
+  getFirestore, collection, getDocs, getDoc, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -387,17 +389,20 @@ function renderServiceAreaRecords() {
     const row = document.createElement("div"); row.className = "item";
     const name = document.createElement("input"); name.maxLength = 60; name.value = area.name;
     name.setAttribute("aria-label", "Service area name");
+    const aliases = document.createElement("input"); aliases.maxLength = 300; aliases.value = (area.aliases || []).join(", ");
+    aliases.placeholder = "Included localities, comma-separated"; aliases.setAttribute("aria-label", "Included localities");
     const save = document.createElement("button"); save.type = "button"; save.textContent = "Save Name";
     save.addEventListener("click", async () => {
       const value = name.value.trim();
+      const aliasValues = [...new Set(aliases.value.split(",").map(x => x.trim()).filter(Boolean))];
       if (!value) { serviceAreaMessage.textContent = "Area name cannot be empty."; return; }
       if (adminServiceAreas.some(x => x.id !== area.id && x.name.toLowerCase() === value.toLowerCase())) {
         serviceAreaMessage.textContent = "This area already exists."; return;
       }
       save.disabled = true;
       try {
-        await updateDoc(doc(db, "serviceAreas", area.id), { name: value, updatedAt: serverTimestamp() });
-        area.name = value; serviceAreaMessage.textContent = "Area name saved.";
+        await updateDoc(doc(db, "serviceAreas", area.id), { name: value, aliases: aliasValues, updatedAt: serverTimestamp() });
+        area.name = value; area.aliases = aliasValues; serviceAreaMessage.textContent = "Area name and included localities saved.";
       } catch (error) { serviceAreaMessage.textContent = "Area save failed: " + (error.code || error.message || "unknown error"); }
       finally { save.disabled = false; }
     });
@@ -422,7 +427,7 @@ function renderServiceAreaRecords() {
       finally { remove.disabled = false; }
     });
     const state = document.createElement("small"); state.textContent = area.enabled ? "Available to customers" : "Unavailable to customers";
-    row.append(name, save, toggle, remove, state); serviceAreaRecords.appendChild(row);
+    row.append(name, aliases, save, toggle, remove, state); serviceAreaRecords.appendChild(row);
   });
 }
 async function loadServiceAreas() {
@@ -432,7 +437,7 @@ async function loadServiceAreas() {
       getDocs(collection(db, "serviceAreas")),
       getDoc(doc(db, "settings", "serviceCoverage"))
     ]);
-    adminServiceAreas = areas.docs.map(d => ({ id: d.id, name: d.data().name || "", enabled: d.data().enabled !== false }))
+    adminServiceAreas = areas.docs.map(d => ({ id: d.id, name: d.data().name || "", aliases: Array.isArray(d.data().aliases) ? d.data().aliases : [], enabled: d.data().enabled !== false }))
       .sort((x, y) => x.name.localeCompare(y.name));
     coverageEnabledInput.checked = settings.exists() && settings.data().enabled === true;
     renderServiceAreaRecords();
@@ -456,16 +461,18 @@ coverageEnabledInput.addEventListener("change", async () => {
 });
 document.getElementById("addServiceAreaButton").addEventListener("click", async () => {
   const input = document.getElementById("newServiceAreaName"), name = input.value.trim();
+  const aliasesInput = document.getElementById("newServiceAreaAliases");
+  const aliases = [...new Set(aliasesInput.value.split(",").map(x => x.trim()).filter(Boolean))];
   if (!name) { serviceAreaMessage.textContent = "Enter an area name."; return; }
   if (adminServiceAreas.some(x => x.name.toLowerCase() === name.toLowerCase())) {
     serviceAreaMessage.textContent = "This area already exists."; return;
   }
   const button = document.getElementById("addServiceAreaButton"); button.disabled = true;
   try {
-    const created = await addDoc(collection(db, "serviceAreas"), { name, enabled: true, createdAt: serverTimestamp() });
-    adminServiceAreas.push({ id: created.id, name, enabled: true });
+    const created = await addDoc(collection(db, "serviceAreas"), { name, aliases, enabled: true, createdAt: serverTimestamp() });
+    adminServiceAreas.push({ id: created.id, name, aliases, enabled: true });
     adminServiceAreas.sort((x, y) => x.name.localeCompare(y.name));
-    input.value = ""; renderServiceAreaRecords(); serviceAreaMessage.textContent = name + " added and available to customers.";
+    input.value = ""; aliasesInput.value = ""; renderServiceAreaRecords(); serviceAreaMessage.textContent = name + " and its included localities added.";
   } catch (error) { serviceAreaMessage.textContent = "Area add failed: " + (error.code || error.message || "unknown error"); }
   finally { button.disabled = false; }
 });
