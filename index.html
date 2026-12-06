@@ -170,6 +170,7 @@ try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc, getDocs };
+  window.dispatchEvent(new Event("shebaMateFirebaseReady"));
   // Live WhatsApp support number configured in Admin Panel.
   onSnapshot(doc(db, "settings", "whatsapp"), (snapshot) => {
     const phone = String(snapshot.data()?.phone || "").replace(/\D/g, "");
@@ -500,8 +501,8 @@ function saveCustomerProfile(){
  field.addEventListener("change",saveCustomerProfile);
 });
 loadCustomerProfile();
-// Populate area suggestions from Admin-managed service areas.
-(async function loadCustomerServiceAreas() {
+// Populate locality suggestions once the Firebase module has finished initialising.
+async function loadCustomerServiceAreas() {
   const hint = document.getElementById("serviceAreaHint");
   try {
     const api = window.shebaMateFirebase;
@@ -517,12 +518,14 @@ loadCustomerProfile();
       .map(name => '<option value="' + escapeHTML(name) + '"></option>').join("");
     const restricted = coverage.exists() && coverage.data().enabled === true;
     hint.textContent = restricted
-      ? "Service areas: " + (enabled.map(x => x.name).join(", ") || "No areas currently enabled")
+      ? "Service areas: " + (suggestions.join(", ") || "No areas currently enabled")
       : "Location restriction is OFF — bookings are accepted from all locations.";
   } catch (error) {
     hint.textContent = "Enter your full address. Availability will be checked when you submit.";
   }
-})();
+}
+if (window.shebaMateFirebase?.db) loadCustomerServiceAreas();
+else window.addEventListener("shebaMateFirebaseReady", loadCustomerServiceAreas, { once: true });
 document.getElementById("bookingForm").addEventListener("submit", async function(e){
 e.preventDefault();
 const message=document.getElementById("bookingMessage");
