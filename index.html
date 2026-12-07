@@ -27,7 +27,52 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 12px #d0d9e9}
 .card{cursor:pointer;transition:transform .15s ease}.card:active{transform:scale(.985)}
-.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f3f6ff;display:none;overflow:auto;padding:18px}.serviceDetail.open{display:block}.serviceDetailInner{max-width:620px;margin:0 auto;background:white;border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #17274725}.serviceDetailImage{height:240px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:72px}.serviceDetailImage img{width:100%;height:100%;object-fit:cover}.serviceDetailBody{padding:18px}.serviceDetailBody h2{margin:0 0 12px}.serviceDetailClose{display:block;margin:0 0 12px auto;background:#172b50;color:white;border:0;border-radius:20px;padding:10px 16px}
+/* Premium service cards only; category styles remain untouched */
+.serviceCardPremium{border:1px solid #edf0f5;border-radius:18px;box-shadow:0 7px 18px #17274712}
+.serviceCardPremium .servicePic{height:116px;position:relative;background:linear-gradient(135deg,#fff1df,#f5f6f8);color:#e87516}
+.serviceCardPremium .servicePic img{display:block}
+.serviceCardTag{position:absolute;left:9px;top:9px;padding:4px 8px;border-radius:20px;background:#111827d9;color:#fff;font-size:9px;font-weight:800;letter-spacing:1px}
+.serviceCardPremium .info{padding:11px 12px 12px}
+.serviceCardPremium .info h3{font-size:15px;line-height:1.3;min-height:38px;margin:0 0 8px;color:#172033}
+.serviceCardBottom{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.serviceStarting{font-size:10px;color:#778196;width:100%}
+.serviceCardPremium .price{background:transparent;color:#111827;padding:0;font-size:17px}
+.serviceCardArrow{margin-left:auto;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#fff0df;color:#e87516;font-size:17px;font-weight:900}
+.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f5f6f8;display:none;overflow:auto;padding:0 0 18px;overscroll-behavior:contain}
+.serviceDetail.open{display:block}
+.serviceDetailInner{max-width:620px;min-height:100%;margin:0 auto;background:#fff;overflow:hidden;box-shadow:0 5px 22px #17274718;display:flex;flex-direction:column}
+.serviceDetailBody{padding:0 0 12px;flex:1}
+.serviceDetailClose{position:fixed;top:14px;right:max(14px,calc((100vw - 590px)/2));z-index:2;background:#111827d9;color:white;border:0;border-radius:22px;padding:9px 14px}
+.serviceDetailHero{height:245px;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff0dd,#e9edf2);font-size:70px;color:#e87516}
+.serviceDetailHero img{width:100%;height:100%;object-fit:cover}
+.serviceHeroBadge{position:absolute;left:17px;bottom:15px;padding:7px 11px;border-radius:20px;background:#111827d9;color:white;font-size:10px;font-weight:800;letter-spacing:1px}
+.serviceDetailMain{padding:19px 18px 12px}
+.serviceDetailEyebrow{font-size:10px;letter-spacing:1.5px;font-weight:900;color:#e87516;text-transform:uppercase;margin-bottom:6px}
+.serviceDetailMain h2{font-size:25px;line-height:1.2;color:#111827;margin:0 0 8px}
+.servicePriceIntro{font-size:12px;color:#737d8e;margin-bottom:18px}
+.servicePriceIntro strong{font-size:18px;color:#111827;margin-left:5px}
+.serviceOptionHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:15px 0 10px;font-weight:800;color:#202938;font-size:14px}
+.serviceOptionHeading small{font-size:10px;font-weight:600;color:#8a93a1;text-align:right}
+.serviceOptionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.serviceOptionCard{border:1.5px solid #e5e8ee;border-radius:13px;padding:13px 11px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:7px;color:#202938;min-height:70px}
+.serviceOptionCard span{font-size:12px;font-weight:700}
+.serviceOptionCard strong{font-size:17px;color:#111827}
+.serviceOptionCard.selected{border-color:#e87516;background:#fff7ed;box-shadow:0 0 0 2px #e8751618}
+.serviceOptionCard.selected strong{color:#d65d08}
+.serviceOptionNative{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.serviceDetailDescription{margin-top:20px;border-top:1px solid #edf0f3;padding-top:13px}
+.serviceDetailDescription details summary{list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#273244;cursor:pointer}
+.serviceDetailDescription details summary::-webkit-details-marker{display:none}
+.serviceDetailDescription details summary span{color:#e87516;font-size:19px}
+.serviceDetailDescription details[open] summary span{transform:rotate(45deg)}
+.serviceDetailDescription p{font-size:13px;line-height:1.6;color:#687386;margin:12px 0 3px}
+.serviceDetailFooter{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #edf0f3;box-shadow:0 -5px 18px #1727470d}
+.serviceSelectedPrice{min-width:94px;display:flex;flex-direction:column;gap:3px}
+.serviceSelectedPrice small{font-size:10px;color:#7a8492}
+.serviceSelectedPrice strong{font-size:20px;color:#111827}
+.serviceDetailFooter .primary{flex:1;width:auto;background:linear-gradient(100deg,#e87516,#f39a32);border-radius:12px;padding:14px;font-size:14px}
+.serviceDetailFooter .primary span{margin-left:8px}
+@media(max-width:380px){.serviceDetailHero{height:215px}.serviceOptionGrid{gap:7px}.serviceOptionCard{padding:11px 9px}}
 .servicePic{height:125px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:53px}
 .servicePic img{width:100%;height:100%;object-fit:cover}
 .info{padding:11px}
@@ -351,11 +396,10 @@ function renderServices(){
   container.innerHTML='<p class="empty">No services in this category yet.</p>';
  }else{
   container.innerHTML=visible.map(({service:s,index:i})=>`
-    <div class="card" role="button" tabindex="0" data-service-index="${i}">
-     <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
-     <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
-     <span class="price">₹${Number(s.price)||0}</span>
-     <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
+    <div class="card serviceCardPremium" role="button" tabindex="0" data-service-index="${i}">
+     <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}<span class="serviceCardTag">SERVICE</span></div>
+     <div class="info"><h3>${escapeHTML(s.name)}</h3>
+     <div class="serviceCardBottom"><span class="serviceStarting">Starting at</span><strong class="price">₹${Number(s.price)||0}</strong><span class="serviceCardArrow" aria-hidden="true">↗</span></div></div>
     </div>`).join("");
  }
  document.getElementById("serviceChoice").innerHTML=
@@ -378,6 +422,7 @@ function updateDetailOption(){
  currentDetailOptionIndex=select?Number(select.value):-1;
  const option=currentDetailOptionIndex>=0?(s.options||[])[currentDetailOptionIndex]:null;
  document.getElementById("detailPrice").textContent=option?String(option.price):String(Number(s.price)||0);
+ document.querySelectorAll(".serviceOptionCard").forEach((card,index)=>card.classList.toggle("selected",index===currentDetailOptionIndex+1));
 }
 function chooseService(index, optionIndex){
  const service=services[index];
@@ -395,17 +440,23 @@ function openServiceDetails(index){
  if(!s)return;
  currentDetailServiceIndex=index;
  currentDetailOptionIndex=-1;
+ const optionCards='<button type="button" class="serviceOptionCard selected" onclick="document.getElementById(\'serviceOptionSelect\').value=-1;updateDetailOption()"><span>Standard</span><strong>₹'+(Number(s.price)||0)+'</strong></button>'+
+  (s.options||[]).map((option,i)=>'<button type="button" class="serviceOptionCard" onclick="document.getElementById(\'serviceOptionSelect\').value='+i+';updateDetailOption()"><span>'+escapeHTML(option.name)+'</span><strong>₹'+option.price+'</strong></button>').join("");
  const optionsMarkup=(s.options||[]).length?
-  '<label for="serviceOptionSelect">Choose an option (price changes)</label><select id="serviceOptionSelect" onchange="updateDetailOption()"><option value="-1">Standard · ₹'+(Number(s.price)||0)+'</option>'+
-  s.options.map((option,i)=>'<option value="'+i+'">'+escapeHTML(option.name)+' · ₹'+option.price+'</option>').join("")+'</select>':'';
+  '<div class="serviceOptionHeading"><span>Choose your service option</span><small>Price updates automatically</small></div><div class="serviceOptionGrid">'+optionCards+'</div><select id="serviceOptionSelect" class="serviceOptionNative" aria-hidden="true" tabindex="-1"><option value="-1">Standard</option>'+
+  s.options.map((option,i)=>'<option value="'+i+'">'+escapeHTML(option.name)+'</option>').join("")+'</select>':
+  '<div class="serviceOptionHeading"><span>Service price</span><small>Standard service</small></div>';
  const content=document.getElementById("serviceDetailContent");
  content.innerHTML=`
-  <div class="serviceDetailImage">${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)}">`:escapeHTML(s.icon||"🧹")}</div>
-  <h2>${escapeHTML(s.name)}</h2>
-  <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
-  ${optionsMarkup}
-  <p class="price">Price: ₹<span id="detailPrice">${Number(s.price)||0}</span>${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
-  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails()">Book This Service</button>`;
+  <div class="serviceDetailHero">${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)}">`:escapeHTML(s.icon||"🧹")}<span class="serviceHeroBadge">SHEBAMATE SERVICE</span></div>
+  <div class="serviceDetailMain">
+   <div class="serviceDetailEyebrow">${escapeHTML(s.category||"HOME SERVICE")}</div>
+   <h2>${escapeHTML(s.name)}</h2>
+   <div class="servicePriceIntro">Starting price <strong>₹${Number(s.price)||0}</strong></div>
+   ${optionsMarkup}
+   <div class="serviceDetailDescription"><details><summary>About this service <span>＋</span></summary><p>${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p></details></div>
+  </div>
+  <div class="serviceDetailFooter"><div class="serviceSelectedPrice"><small>Selected price</small><strong>₹<span id="detailPrice">${Number(s.price)||0}</span></strong></div><button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails()">Book Now <span>→</span></button></div>`;
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.add("open");
  detailScreen.style.display="block";
