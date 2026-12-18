@@ -55,11 +55,12 @@ small{color:#68758b}
 <a href="#dashboard">Dashboard</a>
 <a href="#services">Services</a>
 <a href="#categoryManagement">Categories</a>
-<a href="#bookings">Bookings</a>
+<a href="#bookings">Bookings &amp; Orders</a>
 <a href="#locations">Locations</a>
 <a href="#banners">Banners</a>
+<a href="#posters">Posters</a>
+<a href="#notifications">Notifications</a>
 <a href="#whatsapp">WhatsApp</a>
-<a href="#orders">Customer Orders</a>
 <a href="#settings">Settings</a>
 </nav>
 <main>
@@ -92,6 +93,10 @@ small{color:#68758b}
 </div>
 <p><small>Each option price is the final price for that option. Leave both fields empty if you do not need that option.</small></p>
 <label>Service Photo (phone gallery)</label><input id="serviceImage" type="file" accept="image/*">
+<label>Service Detail Photos (up to 3)</label><input id="serviceDetailImages" type="file" accept="image/*" multiple>
+<p><small>These photos rotate only after a customer opens the service; they do not replace the homepage photo.</small></p>
+<label>What is covered (one item per line)</label><textarea id="serviceCovered" rows="3" placeholder="Enter included work, one item per line"></textarea>
+<label>What isn’t covered (one item per line)</label><textarea id="serviceNotCovered" rows="3" placeholder="Enter excluded work, one item per line"></textarea>
 <button id="addServiceButton" type="button">Add Service</button><button id="cancelServiceEditButton" type="button" hidden>Cancel Edit</button>
 <button id="loadDefaultServicesButton" type="button">Load Previous Default Services</button>
 <p><small>Use this once only when the Firestore services collection is empty. Existing services will never be overwritten.</small></p>
@@ -113,18 +118,27 @@ small{color:#68758b}
 </section>
 <section id="locations">
 <h3>Service Location Management</h3>
-<label>Area Name</label><input placeholder="Enter service area">
-<button type="button">Add Area</button>
-<div class="item">Add · Edit · Enable/Disable · Remove service areas</div>
-<p><small>Customers will be informed when service is unavailable in their area.</small></p>
+<label><input id="locationRestrictionEnabled" type="checkbox" style="width:auto"> Enable location restriction</label>
+<p><small>OFF: all enabled services are visible. ON: customers see only services enabled for their selected area.</small></p>
+<div class="item">
+<label for="locationDistrict">District</label><input id="locationDistrict" maxlength="80" placeholder="District">
+<label for="locationCity">City / Block</label><input id="locationCity" maxlength="80" placeholder="City or Block">
+<label for="locationAreaName">Area / Locality</label><input id="locationAreaName" maxlength="100" placeholder="Area name">
+<label for="locationPin">PIN (optional)</label><input id="locationPin" inputmode="numeric" maxlength="6" placeholder="PIN code">
+<label>Services available in this area</label><div id="locationServiceChoices"><small>Loading services…</small></div>
+<button id="saveLocationAreaButton" type="button">Add Area</button>
+<button id="cancelLocationEditButton" type="button" hidden>Cancel Edit</button>
+<p id="locationAdminMessage" role="status"></p>
+</div>
+<div id="locationAreaRecords"><small>Loading service areas…</small></div>
 </section>
 <section id="banners">
 <h3>Banner Management</h3>
-<p>Top rotating banners — 4 images</p>
-<div class="item">Banner 1 <input id="topBanner1" type="file" accept="image/*"></div>
-<div class="item">Banner 2 <input id="topBanner2" type="file" accept="image/*"></div>
-<div class="item">Banner 3 <input id="topBanner3" type="file" accept="image/*"></div>
-<div class="item">Banner 4 <input id="topBanner4" type="file" accept="image/*"></div>
+<p>Popular Services — up to 4 swipeable banners. Choose an image and the service that opens when a customer taps it.</p>
+<div class="item"><strong>Popular Services Banner 1</strong><input id="topBanner1" type="file" accept="image/*"><label for="topBannerService1">Linked service</label><select id="topBannerService1"><option value="">Select linked service</option></select></div>
+<div class="item"><strong>Popular Services Banner 2</strong><input id="topBanner2" type="file" accept="image/*"><label for="topBannerService2">Linked service</label><select id="topBannerService2"><option value="">Select linked service</option></select></div>
+<div class="item"><strong>Popular Services Banner 3</strong><input id="topBanner3" type="file" accept="image/*"><label for="topBannerService3">Linked service</label><select id="topBannerService3"><option value="">Select linked service</option></select></div>
+<div class="item"><strong>Popular Services Banner 4</strong><input id="topBanner4" type="file" accept="image/*"><label for="topBannerService4">Linked service</label><select id="topBannerService4"><option value="">Select linked service</option></select></div>
 <p>Bottom Banner</p>
 <input id="bottomBanner" type="file" accept="image/*">
 <p>Banner below Categories</p>
@@ -134,11 +148,49 @@ small{color:#68758b}
  <input id="categoryBannerText2" maxlength="90" value="Trusted service at your doorstep" placeholder="Message 2">
  <input id="categoryBannerText3" maxlength="90" value="Book your service today" placeholder="Message 3">
  <input id="categoryBannerText4" maxlength="90" value="Quality care for every home" placeholder="Message 4">
+ <p><strong>Festival Decoration Effects</strong></p>
+ <label><input id="categoryBannerLights" type="checkbox" checked style="width:auto;margin-right:7px"> Automatic sparkling lights</label>
+ <label><input id="categoryBannerFlowers" type="checkbox" checked style="width:auto;margin-right:7px"> Moving flower garland</label>
+ <label for="categoryBannerEffectSpeed">Animation speed</label>
+ <select id="categoryBannerEffectSpeed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select>
+ <button id="saveCategoryBannerEffectsButton" type="button">Save Decoration Effects</button>
+ <p id="categoryBannerEffectsMessage" role="status"></p>
  <button id="saveCategoryBannerTextButton" type="button">Save Animated Text</button>
  <p id="categoryBannerTextMessage" role="status"></p>
  <button id="saveBannersButton" type="button">Save Banners</button>
 <p id="bannerMessage" role="status"></p>
 <small>Choose images from your phone gallery. Images are compressed and saved in Firestore (not Firebase Storage); each image is limited to fit Firestore's document size limit.</small>
+</section>
+<section id="posters">
+<h3>Promotional Poster Management</h3>
+<p><small>Posters appear after the first 8 service cards. Each poster opens its linked service. Images are compressed and stored in Firestore; Firebase Storage is not used.</small></p>
+<label>Poster Title</label><input id="promoPosterTitle" maxlength="80" placeholder="e.g. Home Deep Cleaning">
+<label>Small Label</label><input id="promoPosterEyebrow" maxlength="35" placeholder="SPECIAL OFFER">
+<label>Short Description</label><textarea id="promoPosterDescription" maxlength="180" placeholder="Short description"></textarea>
+<label>Poster Image (phone gallery)</label><input id="promoPosterImage" type="file" accept="image/*">
+<label>Linked Service</label><select id="promoPosterService"><option value="">Select service</option></select>
+<label>Display Order</label><input id="promoPosterOrder" type="number" min="1" max="99" value="1">
+<label><input id="promoPosterEnabled" type="checkbox" checked style="width:auto;margin-right:7px"> Show on customer homepage</label>
+<input id="promoPosterEditingId" type="hidden">
+<button id="savePromoPosterButton" type="button">Save Poster</button>
+<button id="cancelPromoPosterEditButton" type="button" hidden>Cancel Edit</button>
+<p id="promoPosterMessage" role="status"></p><div id="promoPosterRecords"><small>Loading posters...</small></div>
+</section>
+
+<section id="notifications">
+<h3>Notification Management</h3>
+<p>Publish offers and important updates to the Customer App notification inbox.</p>
+<p>You can publish an image only, text only, or an image with text. At least one is required.</p>
+<label>Title (optional)</label><input id="notificationTitle" maxlength="90" placeholder="e.g. Special Cleaning Offer">
+<label>Message (optional)</label><textarea id="notificationMessage" maxlength="500" placeholder="Write the notification details"></textarea>
+<label>Photo (optional)</label><input id="notificationImage" type="file" accept="image/*">
+<label>Expiry Date (optional)</label><input id="notificationExpiry" type="date">
+<label><input id="notificationEnabled" type="checkbox" checked style="width:auto;margin-right:7px"> Publish to customers</label>
+<input id="notificationEditingId" type="hidden">
+<button id="saveNotificationButton" type="button">Publish Notification</button>
+<button id="cancelNotificationEditButton" type="button" hidden>Cancel Edit</button>
+<p id="notificationMessageStatus" role="status"></p>
+<div id="notificationRecords"><small>Loading notifications...</small></div>
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
@@ -146,13 +198,20 @@ small{color:#68758b}
 <input placeholder="Country code + mobile number">
 <button type="button">Save WhatsApp Settings</button>
 </section>
-<section id="orders">
-<h3>Customer Orders</h3>
-<div class="item">Customers can view only their own orders, booking date, price and status after secure login.</div>
-</section>
 <section id="settings">
 <h3>Admin Settings</h3>
 <p>Signed in as the authorised administrator.</p>
+<div class="item"><h4>Festival Running Text Glow</h4><p>Keep the yellow ticker background and turn the ruby/pink edge glow on or off for festivals.</p><button id="tickerGlowToggle" type="button">Loading setting…</button><p id="tickerGlowMessage" role="status">Reading current setting…</p></div>
+<div class="item" id="pricingTypesSettings">
+ <h4>Manage Pricing Types</h4>
+ <p><small>Add, rename or delete the pricing labels used when setting service prices. Existing services keep their saved type when a label is deleted.</small></p>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <input id="newPricingTypeName" maxlength="40" placeholder="Write a new pricing type" style="flex:1;min-width:170px;margin:5px 0">
+  <button id="addPricingTypeButton" type="button">＋ Add</button>
+ </div>
+ <div id="pricingTypeRecords"></div>
+ <p id="pricingTypeMessage" role="status">Loading pricing types…</p>
+</div>
 </section>
 <p><small>Admin sign-in uses Firebase Authentication. Services, banners and customer bookings are read and managed through Firestore. Firestore security rules must allow public booking creation and authorised admin reads/updates.</small></p>
 </main>
@@ -164,7 +223,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
+  getFirestore, collection, getDocs, getDoc, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -188,6 +247,12 @@ const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
 
 let dashboardListenersStarted = false;
+let tickerGlowEnabled = true;
+const tickerGlowToggle = document.getElementById("tickerGlowToggle");
+const tickerGlowMessage = document.getElementById("tickerGlowMessage");
+function renderTickerGlowToggle(){tickerGlowToggle.textContent=tickerGlowEnabled?"Glow Light: ON":"Glow Light: OFF";tickerGlowToggle.style.background=tickerGlowEnabled?"#c2185b":"#64748b";tickerGlowToggle.style.color="#fff";tickerGlowMessage.textContent=tickerGlowEnabled?"Ruby glow is enabled on the customer ticker.":"Ruby glow is disabled; plain yellow ticker remains."}
+async function loadTickerGlowSetting(){try{const snap=await getDoc(doc(db,"banners","tickerGlow"));tickerGlowEnabled=!snap.exists()||snap.data().enabled!==false;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Could not load setting: "+(error.code||error.message)}}
+tickerGlowToggle.addEventListener("click",async()=>{tickerGlowToggle.disabled=true;try{const next=!tickerGlowEnabled;await setDoc(doc(db,"banners","tickerGlow"),{enabled:next,updatedAt:serverTimestamp()},{merge:true});tickerGlowEnabled=next;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Save failed: "+(error.code||error.message)}finally{tickerGlowToggle.disabled=false}});
 
 function startDashboardLiveCounts() {
   if (dashboardListenersStarted) return;
@@ -222,6 +287,93 @@ function startDashboardLiveCounts() {
   });
 }
 
+
+let locationAdminStarted=false, locationAreaRecords=[], editingLocationAreaId=null, locationServiceOptions=[];
+function resetLocationAreaForm(){
+ editingLocationAreaId=null;
+ ["locationDistrict","locationCity","locationAreaName","locationPin"].forEach(id=>document.getElementById(id).value="");
+ document.querySelectorAll("#locationServiceChoices input[type=checkbox]").forEach(x=>x.checked=false);
+ document.getElementById("saveLocationAreaButton").textContent="Add Area";
+ document.getElementById("cancelLocationEditButton").hidden=true;
+}
+async function loadLocationServiceChoices(){
+ const host=document.getElementById("locationServiceChoices");
+ try{
+  const snap=await getDocs(collection(db,"services"));
+  locationServiceOptions=snap.docs.map(d=>({id:d.id,name:d.data().name||"Service",enabled:d.data().enabled!==false})).filter(x=>x.enabled);
+  host.replaceChildren();
+  if(!locationServiceOptions.length){host.textContent="No enabled services found.";return false;}
+  locationServiceOptions.forEach(item=>{
+   const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+   const input=document.createElement("input");input.type="checkbox";input.value=item.id;input.style.width="auto";
+   const span=document.createElement("span");span.textContent=item.name;
+   label.append(input,span);host.appendChild(label);
+  });
+  return true;
+ }catch(error){locationServiceOptions=[];host.replaceChildren();host.textContent="Could not load services: "+(error.code||error.message);return false;}
+}
+function renderLocationAreaRecords(){
+ const host=document.getElementById("locationAreaRecords");host.replaceChildren();
+ if(!locationAreaRecords.length){host.textContent="No service areas added yet.";return;}
+ locationAreaRecords.forEach(area=>{
+  const card=document.createElement("div");card.className="item";
+  const title=document.createElement("strong");title.textContent=[area.name,area.city,area.district].filter(Boolean).join(", ");
+  const info=document.createElement("p");info.textContent=(area.pinCode?"PIN "+area.pinCode+" · ":"")+(area.enabled===false?"Disabled":"Enabled")+" · "+(Array.isArray(area.serviceIds)?area.serviceIds.length:0)+" services";
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
+  edit.addEventListener("click",async()=>{
+   const loaded=await loadLocationServiceChoices();
+   if(!loaded){document.getElementById("locationAdminMessage").textContent="Could not load services. Please try Edit again.";return;}
+   editingLocationAreaId=area.id;
+   document.getElementById("locationDistrict").value=area.district||"";
+   document.getElementById("locationCity").value=area.city||"";
+   document.getElementById("locationAreaName").value=area.name||"";
+   document.getElementById("locationPin").value=area.pinCode||"";
+   document.querySelectorAll("#locationServiceChoices input[type=checkbox]").forEach(x=>x.checked=(area.serviceIds||[]).includes(x.value));
+   document.getElementById("saveLocationAreaButton").textContent="Save Changes";
+   document.getElementById("cancelLocationEditButton").hidden=false;
+   document.getElementById("locationAreaName").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+  const toggle=document.createElement("button");toggle.type="button";toggle.textContent=area.enabled===false?"Enable":"Disable";
+  toggle.addEventListener("click",async()=>{try{await updateDoc(doc(db,"serviceAreas",area.id),{enabled:area.enabled===false,updatedAt:serverTimestamp()});}catch(e){document.getElementById("locationAdminMessage").textContent="Status update failed: "+(e.code||e.message);}});
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";
+  remove.addEventListener("click",async()=>{if(!confirm("Delete this service area?"))return;try{await deleteDoc(doc(db,"serviceAreas",area.id));if(editingLocationAreaId===area.id)resetLocationAreaForm();}catch(e){document.getElementById("locationAdminMessage").textContent="Delete failed: "+(e.code||e.message);}});
+  card.append(title,info,edit,toggle,remove);host.appendChild(card);
+ });
+}
+async function saveLocationArea(){
+ const message=document.getElementById("locationAdminMessage"),button=document.getElementById("saveLocationAreaButton");
+ const district=document.getElementById("locationDistrict").value.trim(),city=document.getElementById("locationCity").value.trim(),name=document.getElementById("locationAreaName").value.trim(),pinCode=document.getElementById("locationPin").value.trim();
+ const serviceIds=Array.from(document.querySelectorAll("#locationServiceChoices input[type=checkbox]:checked")).map(x=>x.value);
+ if(!name){message.textContent="Enter an area / locality name.";return;}
+ if(pinCode&&!/^\d{6}$/.test(pinCode)){message.textContent="PIN must contain exactly 6 digits.";return;}
+ if(!serviceIds.length){message.textContent="Select at least one available service.";return;}
+ button.disabled=true;message.textContent="Saving area…";
+ const existingArea=editingLocationAreaId?locationAreaRecords.find(area=>area.id===editingLocationAreaId):null;
+ const data={name,city,district,pinCode,serviceIds,enabled:existingArea?existingArea.enabled!==false:true,updatedAt:serverTimestamp()};
+ try{
+  if(editingLocationAreaId) await updateDoc(doc(db,"serviceAreas",editingLocationAreaId),data);
+  else await addDoc(collection(db,"serviceAreas"),{...data,createdAt:serverTimestamp()});
+  message.textContent="Service area saved to Firestore.";resetLocationAreaForm();
+ }catch(error){message.textContent="Save failed: "+(error.code||error.message||"unknown error");}
+ finally{button.disabled=false;}
+}
+function startLocationAdmin(){
+ if(locationAdminStarted)return;locationAdminStarted=true;
+ const toggle=document.getElementById("locationRestrictionEnabled");
+ onSnapshot(doc(db,"settings","serviceCoverage"),snap=>{
+  toggle.checked=snap.exists()&&snap.data().enabled===true;
+  document.getElementById("dashboardServiceAreas").textContent=String(locationAreaRecords.length);
+ },error=>{document.getElementById("locationAdminMessage").textContent="Coverage setting unavailable: "+(error.code||error.message);});
+ onSnapshot(collection(db,"serviceAreas"),snap=>{
+  locationAreaRecords=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||String(a.name||"").localeCompare(String(b.name||"")));
+  renderLocationAreaRecords();document.getElementById("dashboardServiceAreas").textContent=String(locationAreaRecords.length);
+ },error=>{document.getElementById("locationAreaRecords").textContent="Could not load areas: "+(error.code||error.message);});
+ loadLocationServiceChoices();
+ toggle.addEventListener("change",async()=>{try{await setDoc(doc(db,"settings","serviceCoverage"),{enabled:toggle.checked,updatedAt:serverTimestamp()},{merge:true});document.getElementById("locationAdminMessage").textContent="Location restriction setting saved."; }catch(e){toggle.checked=!toggle.checked;document.getElementById("locationAdminMessage").textContent="Setting save failed: "+(e.code||e.message);}});
+ document.getElementById("saveLocationAreaButton").addEventListener("click",saveLocationArea);
+ document.getElementById("cancelLocationEditButton").addEventListener("click",resetLocationAreaForm);
+}
+
 function showAdmin(user) {
   const authorised = user && user.uid === ADMIN_UID &&
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
@@ -229,7 +381,15 @@ function showAdmin(user) {
   adminApp.hidden = !authorised;
   if (authorised) {
     startDashboardLiveCounts();
-    loadAdminServices();
+    startLocationAdmin();
+    loadTickerGlowSetting();
+    loadPricingTypes();
+    loadCategoryBannerEffects();
+    loadAdminServices().then(() => {
+      loadFeaturedBannerServiceOptions();
+      loadPromoPosterServices().then(loadPromoPosters);
+      startNotificationAdmin();
+    });
     loadAdminBookings();
     loadAdminCategories();
   }
@@ -243,6 +403,74 @@ const serviceMessage = document.getElementById("serviceMessage");
 const addServiceButton = document.getElementById("addServiceButton");
 const cancelServiceEditButton = document.getElementById("cancelServiceEditButton");
 let editingServiceId = null;
+
+const defaultPricingTypes=["Fixed Price","Monthly","Per Minute","Per Hour","Percentage"];
+let pricingTypes=[...defaultPricingTypes];
+const pricingTypeSelect=document.getElementById("servicePricingType");
+const pricingTypeRecords=document.getElementById("pricingTypeRecords");
+const pricingTypeMessage=document.getElementById("pricingTypeMessage");
+function syncPricingTypeSelect(currentValue){
+ const selected=currentValue!==undefined?String(currentValue):pricingTypeSelect.value;
+ pricingTypeSelect.innerHTML="";
+ const values=[...pricingTypes];
+ if(selected&&!values.includes(selected))values.push(selected);
+ values.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;pricingTypeSelect.appendChild(option);});
+ if(selected&&values.includes(selected))pricingTypeSelect.value=selected;
+}
+function renderPricingTypes(){
+ syncPricingTypeSelect();
+ pricingTypeRecords.innerHTML="";
+ if(!pricingTypes.length){pricingTypeRecords.textContent="No pricing types. Add one above.";return;}
+ pricingTypes.forEach((name,index)=>{
+  const row=document.createElement("div");row.className="item";row.style.cssText="display:flex;gap:7px;align-items:center;flex-wrap:wrap";
+  const input=document.createElement("input");input.value=name;input.maxLength=40;input.setAttribute("aria-label","Pricing type name");input.style.cssText="flex:1;min-width:130px;margin:0";
+  const save=document.createElement("button");save.type="button";save.textContent="Save";
+  save.addEventListener("click",async()=>{
+   const next=input.value.trim();
+   if(!next){pricingTypeMessage.textContent="Enter a name.";return;}
+   if(pricingTypes.some((value,i)=>i!==index&&value.toLowerCase()===next.toLowerCase())){pricingTypeMessage.textContent="This pricing type already exists.";return;}
+   const updated=[...pricingTypes];updated[index]=next;await persistPricingTypes(updated);
+  });
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";remove.style.background="#a83232";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Delete pricing type "+name+" from the available list? Existing services keep their saved type."))return;
+   await persistPricingTypes(pricingTypes.filter((value,i)=>i!==index));
+  });
+  row.append(input,save,remove);pricingTypeRecords.appendChild(row);
+ });
+}
+async function persistPricingTypes(next){
+ const button=document.getElementById("addPricingTypeButton");button.disabled=true;
+ try{
+  await setDoc(doc(db,"settings","public"),{items:next,updatedAt:serverTimestamp()},{merge:true});
+  pricingTypes=next;renderPricingTypes();pricingTypeMessage.textContent="Pricing types saved ✓";
+ }catch(error){pricingTypeMessage.textContent="Save failed: "+(error.code||error.message||"unknown error");}
+ finally{button.disabled=false;}
+}
+async function loadCategoryBannerEffects(){
+ const message=document.getElementById("categoryBannerEffectsMessage");
+ try{
+  const snap=await getDoc(doc(db,"banners","category"));
+  const effects=snap.exists()&&snap.data().effects?snap.data().effects:{};
+  document.getElementById("categoryBannerLights").checked=effects.lights!==false;
+  document.getElementById("categoryBannerFlowers").checked=effects.flowers!==false;
+  document.getElementById("categoryBannerEffectSpeed").value=["slow","normal","fast"].includes(effects.speed)?effects.speed:"normal";
+  message.textContent="Current decoration settings loaded.";
+ }catch(error){message.textContent="Could not load decoration settings: "+(error.code||error.message||"unknown error");}
+}
+async function loadPricingTypes(){
+ try{
+  const snap=await getDoc(doc(db,"settings","public"));
+  if(snap.exists()&&Array.isArray(snap.data().items))pricingTypes=snap.data().items.map(value=>String(value).trim()).filter(Boolean).slice(0,100);
+  renderPricingTypes();pricingTypeMessage.textContent="Pricing types loaded.";
+ }catch(error){renderPricingTypes();pricingTypeMessage.textContent="Could not load pricing types: "+(error.code||error.message);}
+}
+document.getElementById("addPricingTypeButton").addEventListener("click",async()=>{
+ const input=document.getElementById("newPricingTypeName"),name=input.value.trim();
+ if(!name){pricingTypeMessage.textContent="Write a pricing type first.";return;}
+ if(pricingTypes.some(value=>value.toLowerCase()===name.toLowerCase())){pricingTypeMessage.textContent="This pricing type already exists.";return;}
+ await persistPricingTypes([...pricingTypes,name]);input.value="";
+});
 
 const defaultCategories = [
   { key: "home", name: "Home", order: 1 },
@@ -423,6 +651,7 @@ function loadAdminBookings() {
         ["Customer Name", item.name, false],
         ["Phone", item.phone, false],
         ["Service", item.service, false],
+        ["Service Area", item.serviceArea, false],
         ["Date & Time", [item.date, item.time].filter(Boolean).join(" · "), false],
         ["Address", item.address, true],
         ["Additional Note", item.extra, true]
@@ -446,9 +675,32 @@ function loadAdminBookings() {
         status.appendChild(option);
       });
       status.value = item.status || "Pending";
+      let lastSavedBookingStatus = status.value;
       const save = document.createElement("button");
       save.type = "button";
       save.textContent = recentlyUpdatedBookingStatuses.get(bookingDoc.id) === status.value ? "Updated ✓" : "Update Status";
+      const retryTracking = document.createElement("button");
+      retryTracking.type = "button";
+      retryTracking.textContent = "Retry Customer Tracking";
+      retryTracking.hidden = true;
+      retryTracking.addEventListener("click", async () => {
+        retryTracking.disabled = true;
+        retryTracking.textContent = "Retrying...";
+        try {
+          await setDoc(doc(db, "orderTracking", bookingDoc.id), {
+            status: lastSavedBookingStatus, updatedAt: serverTimestamp()
+          });
+          recentlyUpdatedBookingStatuses.set(bookingDoc.id, lastSavedBookingStatus);
+          save.textContent = status.value === lastSavedBookingStatus ? "Updated ✓" : "Update Status";
+          retryTracking.hidden = true;
+          serviceMessage.textContent = "Customer tracking synced successfully.";
+        } catch (trackingError) {
+          retryTracking.textContent = "Retry Customer Tracking";
+          serviceMessage.textContent = "Tracking retry failed: " + (trackingError.code || trackingError.message || "permission check required");
+        } finally {
+          retryTracking.disabled = false;
+        }
+      });
       status.addEventListener("change", () => {
         if (recentlyUpdatedBookingStatuses.get(bookingDoc.id) !== status.value) {
           save.textContent = "Update Status";
@@ -460,15 +712,24 @@ function loadAdminBookings() {
         const selectedStatus = status.value;
         save.disabled = true;
         save.textContent = "Saving...";
-        recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
         try {
+          const updatedAt = serverTimestamp();
           await updateDoc(doc(db, "bookings", bookingDoc.id), {
-            status: selectedStatus, updatedAt: serverTimestamp()
+            status: selectedStatus, updatedAt
           });
-          await setDoc(doc(db, "orderTracking", bookingDoc.id), {
-            status: selectedStatus, updatedAt: serverTimestamp()
-          });
-          save.textContent = "Updated ✓";
+          lastSavedBookingStatus = selectedStatus;
+          try {
+            await setDoc(doc(db, "orderTracking", bookingDoc.id), {
+              status: selectedStatus, updatedAt
+            });
+            recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
+            save.textContent = "Updated ✓";
+          } catch (trackingError) {
+            recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
+            save.textContent = "Booking Saved · Tracking Failed";
+            retryTracking.hidden = false;
+            serviceMessage.textContent = "Booking status saved, but customer tracking did not sync. Retry tracking after checking Firestore permission: " + (trackingError.code || trackingError.message || "permission check required");
+          }
         } catch (error) {
           recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
           save.textContent = "Retry";
@@ -477,7 +738,7 @@ function loadAdminBookings() {
           save.disabled = false;
         }
       });
-      row.append(details, status, save);
+      row.append(details, status, save, retryTracking);
       container.appendChild(row);
     });
   }, (error) => {
@@ -487,9 +748,9 @@ function loadAdminBookings() {
 
 function resetServiceForm() {
   editingServiceId = null;
-  ["serviceName","serviceDescription","servicePrice","serviceImage"].forEach(id => document.getElementById(id).value = "");
+  ["serviceName","serviceDescription","servicePrice","serviceImage","serviceDetailImages","serviceCovered","serviceNotCovered"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("serviceCategory").value = "";
-  document.getElementById("servicePricingType").value = "Fixed Price";
+  syncPricingTypeSelect("Fixed Price");
   for (let i = 1; i <= 3; i++) { document.getElementById("serviceOptionName" + i).value = ""; document.getElementById("serviceOptionPrice" + i).value = ""; }
   addServiceButton.textContent = "Add Service"; cancelServiceEditButton.hidden = true;
 }
@@ -503,9 +764,9 @@ async function loadAdminServices() {
       const item = serviceDoc.data(), row = document.createElement("div"); row.className = "item";
       if (item.image) { const img = document.createElement("img"); img.src = item.image; img.alt = item.name || "Service photo"; img.style.cssText = "width:100%;max-width:180px;height:110px;object-fit:cover;border-radius:8px"; row.appendChild(img); }
       const title = document.createElement("strong"); title.textContent = item.name || "Unnamed service";
-      const details = document.createElement("p"); details.textContent = (item.category || item.categoryKey || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.pricingType || "Fixed Price") + " · " + (item.enabled === false ? "Disabled" : "Enabled");
+      const details = document.createElement("p"); details.textContent = (item.category || item.categoryKey || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.pricingType || "Fixed Price") + " · Detail photos: " + (Array.isArray(item.serviceImages) ? item.serviceImages.length : 0) + " · " + (item.enabled === false ? "Disabled" : "Enabled");
       const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
-      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; document.getElementById("servicePricingType").value = item.pricingType || "Fixed Price"; for (let i = 1; i <= 3; i++) { const option = (Array.isArray(item.options) ? item.options : [])[i - 1] || {}; document.getElementById("serviceOptionName" + i).value = option.name || ""; document.getElementById("serviceOptionPrice" + i).value = option.price ?? ""; } document.getElementById("serviceImage").value = ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
+      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; syncPricingTypeSelect(item.pricingType || "Fixed Price"); for (let i = 1; i <= 3; i++) { const option = (Array.isArray(item.options) ? item.options : [])[i - 1] || {}; document.getElementById("serviceOptionName" + i).value = option.name || ""; document.getElementById("serviceOptionPrice" + i).value = option.price ?? ""; } document.getElementById("serviceImage").value = ""; document.getElementById("serviceDetailImages").value = ""; document.getElementById("serviceCovered").value = Array.isArray(item.covered) ? item.covered.join("\n") : ""; document.getElementById("serviceNotCovered").value = Array.isArray(item.notCovered) ? item.notCovered.join("\n") : ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
       const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = item.enabled === false ? "Enable" : "Disable";
       toggle.addEventListener("click", async () => { try { await updateDoc(doc(db, "services", serviceDoc.id), { enabled: item.enabled === false, updatedAt: serverTimestamp() }); await loadAdminServices(); } catch (error) { serviceMessage.textContent = error.code || error.message; } });
       const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
@@ -559,6 +820,11 @@ addServiceButton.addEventListener("click", async () => {
   const category = adminCategories.find(item => item.key === categoryKey)?.name || "", description = document.getElementById("serviceDescription").value.trim();
   const priceInput = document.getElementById("servicePrice"), price = Number(priceInput.value), pricingType = document.getElementById("servicePricingType").value;
   const photoFile = document.getElementById("serviceImage").files?.[0];
+  const detailPhotoInput = document.getElementById("serviceDetailImages");
+  const detailPhotoFiles = Array.from(detailPhotoInput.files || []);
+  if (detailPhotoFiles.length > 3) { serviceMessage.textContent = "Choose no more than 3 service-detail photos."; return; }
+  const covered = document.getElementById("serviceCovered").value.split("\n").map(item => item.trim()).filter(Boolean).slice(0, 20);
+  const notCovered = document.getElementById("serviceNotCovered").value.split("\n").map(item => item.trim()).filter(Boolean).slice(0, 20);
   if (!categoryKey || !name || priceInput.value === "" || !Number.isFinite(price) || price < 0) { serviceMessage.textContent = "Select a category, enter a service name and a valid price."; return; }
   const options = [];
   for (let i = 1; i <= 3; i++) {
@@ -576,7 +842,8 @@ addServiceButton.addEventListener("click", async () => {
     let old = null;
     if (editingServiceId) { const snap = await getDocs(collection(db, "services")); old = snap.docs.find(d => d.id === editingServiceId)?.data() || null; if (!old) throw new Error("Service no longer exists. Refresh the page."); }
     const image = photoFile ? await compressBannerImage(photoFile) : (old?.image || "");
-    const data = { name, category, categoryKey, description, price, pricingType, options, image, enabled: old?.enabled !== false, updatedAt: serverTimestamp() };
+    const serviceImages = detailPhotoFiles.length ? await compressServiceDetailPhotos(detailPhotoFiles) : (Array.isArray(old?.serviceImages) ? old.serviceImages : []);
+    const data = { name, category, categoryKey, description, price, pricingType, options, image, serviceImages, covered, notCovered, enabled: old?.enabled !== false, updatedAt: serverTimestamp() };
     if (editingServiceId) await updateDoc(doc(db, "services", editingServiceId), data); else await addDoc(collection(db, "services"), { ...data, icon: "🧹", createdAt: serverTimestamp() });
     resetServiceForm(); await loadAdminServices(); serviceMessage.textContent = "Service saved successfully.";
   } catch (error) { serviceMessage.textContent = "Firestore save failed: " + (error.code || error.message || "unknown error"); }
@@ -585,6 +852,117 @@ addServiceButton.addEventListener("click", async () => {
 
 const bannerMessage = document.getElementById("bannerMessage");
 const saveBannersButton = document.getElementById("saveBannersButton");
+const promoPosterMessage = document.getElementById("promoPosterMessage");
+const promoPosterRecords = document.getElementById("promoPosterRecords");
+let promoPosterServices=[],promoPosterItems=[];
+async function loadPromoPosterServices(){
+ try{const snap=await getDocs(collection(db,"services"));promoPosterServices=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.enabled!==false).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
+ const select=document.getElementById("promoPosterService"),current=select.value;select.innerHTML='<option value="">Select service</option>';
+ promoPosterServices.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name||"Service";select.appendChild(o);});
+ if(promoPosterServices.some(s=>s.id===current))select.value=current;
+ }catch(e){promoPosterMessage.textContent="Service list failed: "+(e.code||e.message);}
+}
+async function loadPromoPosters(){
+ promoPosterRecords.textContent="Loading posters...";
+ try{const snap=await getDocs(collection(db,"promoPosters"));promoPosterItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0));renderPromoPosterRecords();}
+ catch(e){promoPosterRecords.textContent="Poster load failed: "+(e.code||e.message);}
+}
+function renderPromoPosterRecords(){
+ promoPosterRecords.innerHTML="";if(!promoPosterItems.length){promoPosterRecords.textContent="No promotional posters added yet.";return;}
+ promoPosterItems.forEach(p=>{
+  const row=document.createElement("div");row.className="item";row.style.cssText="display:grid;grid-template-columns:100px 1fr;gap:12px";
+  const img=document.createElement("img");img.src=p.imageUrl||"";img.alt=p.title||"Promotional poster";img.style.cssText="width:100px;height:135px;object-fit:cover;border-radius:8px";
+  const details=document.createElement("div"),title=document.createElement("strong"),info=document.createElement("p"),actions=document.createElement("div");
+  title.textContent=p.title||"Untitled poster";info.textContent=(promoPosterServices.find(s=>s.id===p.serviceId)?.name||p.serviceName||"Service not found")+" · Order "+(Number(p.order)||1)+" · "+(p.enabled===false?"Hidden":"Visible");
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.addEventListener("click",()=>editPromoPoster(p.id));
+  const toggle=document.createElement("button");toggle.type="button";toggle.textContent=p.enabled===false?"Show":"Hide";toggle.addEventListener("click",()=>togglePromoPoster(p.id));
+  const del=document.createElement("button");del.type="button";del.textContent="Delete";del.addEventListener("click",()=>deletePromoPoster(p.id));
+  actions.append(edit,toggle,del);details.append(title,info,actions);row.append(img,details);promoPosterRecords.appendChild(row);
+ });
+}
+function resetPromoPosterForm(){
+ ["promoPosterTitle","promoPosterEyebrow","promoPosterDescription","promoPosterEditingId"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("promoPosterImage").value="";document.getElementById("promoPosterService").value="";
+ document.getElementById("promoPosterOrder").value=String(promoPosterItems.length+1);document.getElementById("promoPosterEnabled").checked=true;
+ document.getElementById("savePromoPosterButton").textContent="Save Poster";document.getElementById("cancelPromoPosterEditButton").hidden=true;
+}
+function editPromoPoster(id){
+ const p=promoPosterItems.find(x=>x.id===id);if(!p)return;
+ document.getElementById("promoPosterEditingId").value=id;document.getElementById("promoPosterTitle").value=p.title||"";
+ document.getElementById("promoPosterEyebrow").value=p.eyebrow||"";document.getElementById("promoPosterDescription").value=p.message||"";
+ document.getElementById("promoPosterService").value=p.serviceId||"";document.getElementById("promoPosterOrder").value=Number(p.order)||1;
+ document.getElementById("promoPosterEnabled").checked=p.enabled!==false;document.getElementById("savePromoPosterButton").textContent="Update Poster";
+ document.getElementById("cancelPromoPosterEditButton").hidden=false;promoPosterMessage.textContent="Select a new image only to replace the existing one.";
+ document.getElementById("posters").scrollIntoView({behavior:"smooth"});
+}
+async function togglePromoPoster(id){
+ const p=promoPosterItems.find(x=>x.id===id);if(!p)return;
+ try{await updateDoc(doc(db,"promoPosters",id),{enabled:p.enabled===false,updatedAt:serverTimestamp()});await loadPromoPosters();}
+ catch(e){promoPosterMessage.textContent="Visibility update failed: "+(e.code||e.message);}
+}
+async function deletePromoPoster(id){
+ const p=promoPosterItems.find(x=>x.id===id);if(!p||!confirm('Delete poster "'+(p.title||"")+'" permanently?'))return;
+ try{await deleteDoc(doc(db,"promoPosters",id));await loadPromoPosters();promoPosterMessage.textContent="Poster deleted.";}
+ catch(e){promoPosterMessage.textContent="Delete failed: "+(e.code||e.message);}
+}
+document.getElementById("savePromoPosterButton").addEventListener("click",async()=>{
+ const button=document.getElementById("savePromoPosterButton"),title=document.getElementById("promoPosterTitle").value.trim();
+ const serviceId=document.getElementById("promoPosterService").value,file=document.getElementById("promoPosterImage").files[0];
+ const editingId=document.getElementById("promoPosterEditingId").value,existing=promoPosterItems.find(p=>p.id===editingId);
+ if(!title||!serviceId||(!file&&!existing?.imageUrl)){promoPosterMessage.textContent="Title, image and linked service are required.";return;}
+ const service=promoPosterServices.find(s=>s.id===serviceId);if(!service){promoPosterMessage.textContent="Select a valid service.";return;}
+ button.disabled=true;promoPosterMessage.textContent="Compressing and saving poster...";
+ try{
+  const imageUrl=file?await compressBannerImage(file):existing.imageUrl;
+  const data={title,eyebrow:document.getElementById("promoPosterEyebrow").value.trim()||"SHEBAMATE SERVICE",message:document.getElementById("promoPosterDescription").value.trim(),imageUrl,serviceId,serviceName:service.name||"",order:Math.max(1,Number(document.getElementById("promoPosterOrder").value)||1),enabled:document.getElementById("promoPosterEnabled").checked,updatedAt:serverTimestamp()};
+  if(editingId)await updateDoc(doc(db,"promoPosters",editingId),data);else await addDoc(collection(db,"promoPosters"),{...data,createdAt:serverTimestamp()});
+  promoPosterMessage.textContent="Poster saved successfully.";resetPromoPosterForm();await loadPromoPosters();
+ }catch(e){promoPosterMessage.textContent="Poster save failed: "+(e.code||e.message||"unknown error");}
+ finally{button.disabled=false;}
+});
+document.getElementById("cancelPromoPosterEditButton").addEventListener("click",resetPromoPosterForm);
+
+async function loadFeaturedBannerServiceOptions(){
+ try{
+  const [serviceSnapshot,bannerSnapshot]=await Promise.all([getDocs(collection(db,"services")),getDocs(collection(db,"banners"))]);
+  const serviceList=serviceSnapshot.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.enabled!==false);
+  for(let i=1;i<=4;i++){
+   const select=document.getElementById("topBannerService"+i);
+   const current=bannerSnapshot.docs.find(d=>d.id==="top-"+i)?.data()?.serviceId||"";
+   select.innerHTML='<option value="">Select linked service</option>';
+   serviceList.forEach(service=>{const option=document.createElement("option");option.value=service.id;option.textContent=service.name||"Service";select.appendChild(option);});
+   select.value=current;
+  }
+ }catch(error){bannerMessage.textContent="Could not load banner service links: "+(error.code||error.message);}
+}
+
+async function compressServiceDetailPhotos(files) {
+  const photos = [];
+  for (const file of files) {
+    if (!file || !file.type.startsWith("image/")) throw new Error("Please choose valid service photos.");
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    let scale = Math.min(1, 1000 / bitmap.width, 750 / bitmap.height);
+    let dataUrl = "";
+    for (let resize = 0; resize < 8; resize++) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (let quality = 0.70; quality >= 0.30; quality -= 0.08) {
+        dataUrl = canvas.toDataURL("image/jpeg", quality);
+        if (dataUrl.length <= 110000) break;
+      }
+      if (dataUrl.length <= 110000) break;
+      scale *= 0.75;
+    }
+    bitmap.close();
+    if (dataUrl.length > 110000) throw new Error("One detail photo is too large. Please choose a smaller image.");
+    photos.push(dataUrl);
+  }
+  return photos;
+}
 
 async function compressBannerImage(file) {
   if (!file || !file.type.startsWith("image/")) throw new Error("Please choose a valid image.");
@@ -611,6 +989,19 @@ async function compressBannerImage(file) {
   throw new Error("This image is too large even after compression. Please choose a smaller image.");
 }
 
+document.getElementById("saveCategoryBannerEffectsButton").addEventListener("click", async () => {
+  const button = document.getElementById("saveCategoryBannerEffectsButton");
+  const message = document.getElementById("categoryBannerEffectsMessage");
+  button.disabled = true;
+  message.textContent = "Saving decoration effects...";
+  try {
+    await setDoc(doc(db, "banners", "category"), { position: "category", effects: { lights: document.getElementById("categoryBannerLights").checked, flowers: document.getElementById("categoryBannerFlowers").checked, speed: document.getElementById("categoryBannerEffectSpeed").value }, updatedAt: serverTimestamp() }, { merge: true });
+    message.textContent = "Decoration effects saved successfully.";
+  } catch (error) {
+    message.textContent = "Decoration save failed: " + (error.code || error.message || "unknown error");
+  } finally { button.disabled = false; }
+});
+
 document.getElementById("saveCategoryBannerTextButton").addEventListener("click", async () => {
   const button = document.getElementById("saveCategoryBannerTextButton");
   const message = document.getElementById("categoryBannerTextMessage");
@@ -634,11 +1025,15 @@ saveBannersButton.addEventListener("click", async () => {
     for (let i = 1; i <= 4; i++) {
       const input = document.getElementById("topBanner" + i);
       const file = input.files && input.files[0];
-      if (file) tasks.push((async () => {
-        const image = await compressBannerImage(file);
+      const serviceId = document.getElementById("topBannerService" + i).value;
+      if (file || serviceId) tasks.push((async () => {
+        const existing = await getDocs(collection(db, "banners"));
+        const old = existing.docs.find(d => d.id === "top-" + i)?.data() || {};
+        const image = file ? await compressBannerImage(file) : (old.image || "");
+        if (!image) throw new Error("Choose an image for Popular Services Banner " + i + ".");
         await setDoc(doc(db, "banners", "top-" + i), {
-          position: "top", order: i, image, updatedAt: serverTimestamp()
-        });
+          position: "top", order: i, image, serviceId, updatedAt: serverTimestamp()
+        }, { merge: true });
       })());
     }
     const bottomFile = document.getElementById("bottomBanner").files[0];
@@ -653,7 +1048,7 @@ saveBannersButton.addEventListener("click", async () => {
       const image = await compressBannerImage(categoryFile);
       await setDoc(doc(db, "banners", "category"), {
         position: "category", image, updatedAt: serverTimestamp()
-      });
+      }, { merge: true });
     })());
     if (!tasks.length) {
       bannerMessage.textContent = "Choose at least one banner image first.";
@@ -666,6 +1061,74 @@ saveBannersButton.addEventListener("click", async () => {
   } finally {
     saveBannersButton.disabled = false;
   }
+});
+
+
+let notificationAdminListenerStarted=false;
+let notificationAdminRecords=[];
+function startNotificationAdmin(){
+ if(notificationAdminListenerStarted)return;
+ notificationAdminListenerStarted=true;
+ onSnapshot(collection(db,"notifications"),snapshot=>{
+  notificationAdminRecords=snapshot.docs.map(d=>({id:d.id,...d.data()}))
+   .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  renderNotificationAdminRecords();
+ },error=>{document.getElementById("notificationRecords").textContent="Could not load notifications: "+(error.code||error.message);});
+}
+function renderNotificationAdminRecords(){
+ const host=document.getElementById("notificationRecords");host.innerHTML="";
+ if(!notificationAdminRecords.length){host.textContent="No notifications published yet.";return;}
+ notificationAdminRecords.forEach(item=>{
+  const card=document.createElement("div");card.className="item";
+  if(item.image){const img=document.createElement("img");img.src=item.image;img.alt="";img.style.cssText="width:100%;max-width:220px;max-height:130px;object-fit:cover;border-radius:9px";card.appendChild(img);}
+  const title=document.createElement("strong");title.textContent=item.title||"Untitled notification";
+  const body=document.createElement("p");body.textContent=item.message||"";
+  const state=document.createElement("small");state.textContent=(item.enabled===false?"Hidden":"Published")+(item.expiryAt?" · Expires "+new Date(item.expiryAt).toLocaleDateString():"");
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
+  edit.addEventListener("click",()=>{
+   document.getElementById("notificationTitle").value=item.title||"";
+   document.getElementById("notificationMessage").value=item.message||"";
+   document.getElementById("notificationExpiry").value=item.expiryAt?new Date(item.expiryAt).toISOString().slice(0,10):"";
+   document.getElementById("notificationEnabled").checked=item.enabled!==false;
+   document.getElementById("notificationEditingId").value=item.id;
+   document.getElementById("cancelNotificationEditButton").hidden=false;
+   document.getElementById("saveNotificationButton").textContent="Update Notification";
+   document.getElementById("notificationMessageStatus").textContent="Editing: "+(item.title||"notification");
+   document.getElementById("notifications").scrollIntoView({behavior:"smooth"});
+  });
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";
+  remove.addEventListener("click",async()=>{if(!confirm("Delete this notification?"))return;try{await deleteDoc(doc(db,"notifications",item.id));}catch(error){document.getElementById("notificationMessageStatus").textContent="Delete failed: "+(error.code||error.message);}});
+  card.append(title,body,state,document.createElement("br"),edit,remove);host.appendChild(card);
+ });
+}
+function resetNotificationEditor(){
+ document.getElementById("notificationTitle").value="";
+ document.getElementById("notificationMessage").value="";
+ document.getElementById("notificationImage").value="";
+ document.getElementById("notificationExpiry").value="";
+ document.getElementById("notificationEnabled").checked=true;
+ document.getElementById("notificationEditingId").value="";
+ document.getElementById("cancelNotificationEditButton").hidden=true;
+ document.getElementById("saveNotificationButton").textContent="Publish Notification";
+}
+document.getElementById("cancelNotificationEditButton").addEventListener("click",resetNotificationEditor);
+document.getElementById("saveNotificationButton").addEventListener("click",async()=>{
+ const button=document.getElementById("saveNotificationButton"),status=document.getElementById("notificationMessageStatus");
+ const title=document.getElementById("notificationTitle").value.trim(),message=document.getElementById("notificationMessage").value.trim();
+ const editingId=document.getElementById("notificationEditingId").value,file=document.getElementById("notificationImage").files?.[0];
+ const existing=notificationAdminRecords.find(x=>x.id===editingId);
+ if(!title&&!message&&!file&&!existing?.image){status.textContent="Add a photo, a title, or a message before publishing.";return;}
+ button.disabled=true;status.textContent="Saving notification...";
+ try{
+  const image=file?await compressBannerImage(file):(existing?.image||"");
+  const expiryValue=document.getElementById("notificationExpiry").value;
+  const data={title,message,image,enabled:document.getElementById("notificationEnabled").checked,
+   expiryAt:expiryValue?new Date(expiryValue+"T23:59:59").getTime():null,updatedAt:serverTimestamp()};
+  if(editingId)await updateDoc(doc(db,"notifications",editingId),data);
+  else await addDoc(collection(db,"notifications"),{...data,createdAt:serverTimestamp()});
+  resetNotificationEditor();status.textContent="Notification saved successfully.";
+ }catch(error){status.textContent="Save failed: "+(error.code||error.message||"unknown error");}
+ finally{button.disabled=false;}
 });
 
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
