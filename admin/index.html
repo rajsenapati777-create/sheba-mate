@@ -223,7 +223,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, getDoc, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
+  getFirestore, collection, getDocs, getDoc, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -687,14 +687,14 @@ function loadAdminBookings() {
         recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
         try {
           const updatedAt = serverTimestamp();
-          await Promise.all([
-            updateDoc(doc(db, "bookings", bookingDoc.id), {
-              status: selectedStatus, updatedAt
-            }),
-            setDoc(doc(db, "orderTracking", bookingDoc.id), {
-              status: selectedStatus, updatedAt
-            })
-          ]);
+          const statusBatch = writeBatch(db);
+          statusBatch.update(doc(db, "bookings", bookingDoc.id), {
+            status: selectedStatus, updatedAt
+          });
+          statusBatch.set(doc(db, "orderTracking", bookingDoc.id), {
+            status: selectedStatus, updatedAt
+          });
+          await statusBatch.commit();
           save.textContent = "Updated ✓";
         } catch (error) {
           recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
