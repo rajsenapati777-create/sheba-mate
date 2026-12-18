@@ -162,6 +162,7 @@ button{cursor:pointer}
 <input id="ordersReference" type="text" placeholder="Booking Reference ID" autocomplete="off">
 <button class="primary" onclick="showMyOrders()">Track My Order</button>
 <div id="myOrdersList"></div>
+<div id="myOrderStatusResult" aria-live="polite"></div>
 <p class="note">For privacy, track an order using its unique Booking Reference ID. Only order status is shown here.</p>
 </section>
 <section class="appAd" id="appBanner">
@@ -806,7 +807,12 @@ function renderSavedBookingIds(){
    try{await navigator.clipboard.writeText(order.id);copy.textContent="Copied ✓";}
    catch(error){window.prompt("Copy your Booking ID:",order.id);}
   });
-  card.append(idLine,copy);
+  const track=document.createElement("button");track.type="button";track.className="primary";track.textContent="Track This Booking";
+  track.addEventListener("click",()=>{
+   document.getElementById("ordersReference").value=order.id;
+   showMyOrders();
+  });
+  card.append(idLine,copy,track);
   if(order.service){const service=document.createElement("p");service.textContent="Service: "+order.service;card.appendChild(service);}
   if(order.date){const date=document.createElement("p");date.textContent="Date: "+order.date;card.appendChild(date);}
   list.appendChild(card);
@@ -814,9 +820,9 @@ function renderSavedBookingIds(){
 }
 async function showMyOrders(){
 const reference=document.getElementById("ordersReference").value.trim();
-const list=document.getElementById("myOrdersList");
-list.innerHTML="";
+const list=document.getElementById("myOrderStatusResult");
 renderSavedBookingIds();
+list.innerHTML="";
 if(!reference){return;}
 if(!window.shebaMateFirebase?.db || !window.shebaMateFirebase.getDoc || !window.shebaMateFirebase.doc){
  list.textContent="Order tracking is unavailable. Please refresh and try again.";return;
