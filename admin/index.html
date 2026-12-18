@@ -201,6 +201,7 @@ small{color:#68758b}
 <section id="settings">
 <h3>Admin Settings</h3>
 <p>Signed in as the authorised administrator.</p>
+<div class="item"><h4>Festival Running Text Glow</h4><p>Keep the yellow ticker background and turn the ruby/pink edge glow on or off for festivals.</p><button id="tickerGlowToggle" type="button">Loading setting…</button><p id="tickerGlowMessage" role="status">Reading current setting…</p></div>
 <div class="item" id="pricingTypesSettings">
  <h4>Manage Pricing Types</h4>
  <p><small>Add, rename or delete the pricing labels used when setting service prices. Existing services keep their saved type when a label is deleted.</small></p>
@@ -246,6 +247,12 @@ const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
 
 let dashboardListenersStarted = false;
+let tickerGlowEnabled = true;
+const tickerGlowToggle = document.getElementById("tickerGlowToggle");
+const tickerGlowMessage = document.getElementById("tickerGlowMessage");
+function renderTickerGlowToggle(){tickerGlowToggle.textContent=tickerGlowEnabled?"Glow Light: ON":"Glow Light: OFF";tickerGlowToggle.style.background=tickerGlowEnabled?"#c2185b":"#64748b";tickerGlowToggle.style.color="#fff";tickerGlowMessage.textContent=tickerGlowEnabled?"Ruby glow is enabled on the customer ticker.":"Ruby glow is disabled; plain yellow ticker remains."}
+async function loadTickerGlowSetting(){try{const snap=await getDoc(doc(db,"settings","tickerGlow"));tickerGlowEnabled=!snap.exists()||snap.data().enabled!==false;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Could not load setting: "+(error.code||error.message)}}
+tickerGlowToggle.addEventListener("click",async()=>{tickerGlowToggle.disabled=true;try{const next=!tickerGlowEnabled;await setDoc(doc(db,"settings","tickerGlow"),{enabled:next,updatedAt:serverTimestamp()},{merge:true});tickerGlowEnabled=next;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Save failed: "+(error.code||error.message)}finally{tickerGlowToggle.disabled=false}});
 
 function startDashboardLiveCounts() {
   if (dashboardListenersStarted) return;
@@ -371,6 +378,7 @@ function showAdmin(user) {
   if (authorised) {
     startDashboardLiveCounts();
     startLocationAdmin();
+    loadTickerGlowSetting();
     loadPricingTypes();
     loadCategoryBannerEffects();
     loadAdminServices().then(() => {
