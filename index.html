@@ -118,7 +118,7 @@ button{cursor:pointer}
 </div>
 <div class="categoryBanner" id="categoryBanner" hidden></div>
 <div id="featuredBannerMount"></div>
-<section id="customerLocationPicker" class="item" style="margin:14px 0;padding:14px;background:#fff;border-radius:14px">
+<section id="customerLocationPicker" class="item" hidden style="margin:14px 0;padding:14px;background:#fff;border-radius:14px">
 <strong>📍 Select Your Service Area</strong>
 <p id="customerLocationHint">Choose your area to see available services.</p>
 <select id="customerServiceArea"><option value="">Select your area</option></select>
@@ -451,8 +451,9 @@ function renderServices(){
    return card+(!activeCategory&&position===7?renderPromoPosterCarousel():"");
   }).join("");
  }
+ const selectableServices=services.filter(s=>isServiceAvailableInSelectedArea(s));
  document.getElementById("serviceChoice").innerHTML=
- '<option value="">Select Service</option>'+services.map((s,i)=>{
+ '<option value="">Select Service</option>'+selectableServices.map((s)=>{
    const basePrice=Number(s.price)||0;
    const baseValue=s.name+" - ₹"+basePrice;
    return '<option value="'+escapeHTML(baseValue)+'">'+escapeHTML(baseValue)+'</option>'+
