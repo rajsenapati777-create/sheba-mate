@@ -47,6 +47,7 @@ button{cursor:pointer}
 .primary{background:#0755c9;color:white;border:0;border-radius:10px;padding:13px;width:100%;font-weight:bold}
 .support{width:100%;background:#08a64b;color:white;padding:14px;border:0;border-radius:30px;margin:17px 0;font-weight:bold;font-size:16px}
 .nav{position:sticky;bottom:0;background:white;display:flex;justify-content:space-around;padding:12px 2px;box-shadow:0 -3px 12px #cbd5e6;z-index:4}
+.notificationBell{position:absolute;right:15px;top:14px;border:1px solid #ffffff66;background:#ffffff20;color:#fff;border-radius:30px;padding:9px 12px;font-size:19px;cursor:pointer}.notificationBell .notificationCount{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#ffcf33;color:#15223b;font-size:10px;font-weight:900;vertical-align:top}.notificationInbox{position:fixed;inset:0;z-index:20000;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px}.notificationInbox.open{display:flex}.notificationPanel{width:100%;max-width:560px;max-height:82vh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:18px;box-shadow:0 12px 40px #0004}.notificationPanelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-18px;background:#fff;padding:4px 0 12px;z-index:1}.notificationPanelHead h2{margin:0;color:#123d80}.notificationClose{border:0;border-radius:30px;padding:8px 12px;background:#edf2fa;color:#1b3154;font-weight:800}.notificationCard{border:1px solid #e4eaf3;border-radius:14px;padding:12px;margin:10px 0;background:#fbfcff}.notificationCard.unread{border-color:#82aef0;background:#f2f7ff}.notificationCard img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:9px}.notificationCard h3{margin:0 0 6px;color:#183b70;font-size:16px}.notificationCard p{margin:0;color:#526078;font-size:14px;line-height:1.45;white-space:pre-wrap}.notificationCard small{display:block;margin-top:8px;color:#8792a4}
 .nav span{text-align:center;font-size:12px;color:#16458d;font-weight:bold;cursor:pointer}
 .orderCard{border:1px solid #d6dfed;border-radius:12px;padding:12px;margin:10px 0}
 .status{display:inline-block;background:#fff0a0;padding:5px 9px;border-radius:15px;font-size:12px;font-weight:bold;margin-top:7px}
@@ -99,6 +100,7 @@ button{cursor:pointer}
 <path d="M55 48 49 59M60 49 54 63M65 51 59 65M68 53 64 63" fill="none" stroke="#fff1d2" stroke-width="1.4" stroke-linecap="round"/>
 </svg></span><span><span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></span></h1>
 <small>YOUR HOME SERVICE PARTNER</small>
+<button id="notificationBell" class="notificationBell" type="button" aria-label="Open notifications">🔔 <span id="notificationCount" class="notificationCount" style="display:none">0</span></button>
 </header>
 <main>
 <div class="banner" id="topBanner"></div>
@@ -154,6 +156,7 @@ button{cursor:pointer}
 <span onclick="goTo('myOrders')">📋<br>My Orders</span>
 <span onclick="support()">🟢<br>Support</span>
 </div>
+<div id="notificationInbox" class="notificationInbox" role="dialog" aria-modal="true" aria-label="Notifications"><div class="notificationPanel"><div class="notificationPanelHead"><h2>🔔 Notifications</h2><button id="notificationClose" class="notificationClose" type="button">Close ✕</button></div><div id="notificationList">Loading notifications...</div></div></div>
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -171,6 +174,13 @@ try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
+  onSnapshot(collection(db, "notifications"), (snapshot) => {
+    const now = Date.now();
+    const items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(item => item.enabled !== false && (!item.expiryAt || Number(item.expiryAt) >= now))
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    window.dispatchEvent(new CustomEvent("shebaMateNotificationsLoaded", { detail: items }));
+  }, error => console.error("ShebaMate notifications listener failed", error));
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -244,6 +254,33 @@ try {
   window.setTimeout(()=>{screen.style.display="none";},600);
  });
 })();
+let customerNotifications=[];
+function getReadNotificationIds(){try{return JSON.parse(localStorage.getItem("sm2_read_notifications")||"[]")}catch(e){return[]}}
+function renderCustomerNotifications(){
+ const list=document.getElementById("notificationList"),count=document.getElementById("notificationCount");
+ if(!list||!count)return;
+ const readIds=getReadNotificationIds();
+ const unread=customerNotifications.filter(item=>!readIds.includes(item.id)).length;
+ count.textContent=unread>99?"99+":String(unread);count.style.display=unread?"inline-grid":"none";
+ list.innerHTML="";
+ if(!customerNotifications.length){list.textContent="No new notifications right now.";return;}
+ customerNotifications.forEach(item=>{
+  const card=document.createElement("article");card.className="notificationCard"+(readIds.includes(item.id)?"":" unread");
+  if(item.image){const image=document.createElement("img");image.src=item.image;image.alt="";image.loading="lazy";card.appendChild(image);}
+  if(item.title){const title=document.createElement("h3");title.textContent=item.title;card.appendChild(title);}
+  if(item.message){const message=document.createElement("p");message.textContent=item.message;card.appendChild(message);}
+  const date=document.createElement("small");date.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Sheba Mate";card.appendChild(date);list.appendChild(card);
+ });
+}
+window.addEventListener("shebaMateNotificationsLoaded",event=>{customerNotifications=Array.isArray(event.detail)?event.detail:[];renderCustomerNotifications();});
+document.getElementById("notificationBell").addEventListener("click",()=>{
+ document.getElementById("notificationInbox").classList.add("open");
+ const ids=customerNotifications.map(item=>item.id);
+ try{localStorage.setItem("sm2_read_notifications",JSON.stringify([...new Set([...getReadNotificationIds(),...ids])].slice(-300)));}catch(e){}
+ renderCustomerNotifications();
+});
+document.getElementById("notificationClose").addEventListener("click",()=>document.getElementById("notificationInbox").classList.remove("open"));
+document.getElementById("notificationInbox").addEventListener("click",event=>{if(event.target.id==="notificationInbox")event.currentTarget.classList.remove("open");});
 const defaultServices=[
 {name:"Home Cleaning",price:250,icon:"🏠",description:"Professional home cleaning service. Details can be confirmed during booking."},
 {name:"Bathroom Cleaning",price:250,icon:"🛁",description:"Bathroom cleaning service to help keep your bathroom fresh and clean."},
