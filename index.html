@@ -27,7 +27,7 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 12px #d0d9e9}
 .card{cursor:pointer;transition:transform .15s ease}.card:active{transform:scale(.985)}
-.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f3f6ff;display:none;overflow:auto;padding:18px}.serviceDetail.open{display:block}.serviceDetailInner{max-width:620px;margin:0 auto;background:white;border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #17274725}.serviceDetailImage{height:240px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:72px}.serviceDetailImage img{width:100%;height:100%;object-fit:cover}.serviceDetailBody{padding:18px}.serviceDetailBody h2{margin:0 0 12px}.serviceDetailClose{display:block;margin:0 0 12px auto;background:#172b50;color:white;border:0;border-radius:20px;padding:10px 16px}
+.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f3f6ff;display:none;overflow:auto;padding:18px}.serviceDetail.open{display:block}.serviceDetailInner{max-width:620px;margin:0 auto;background:white;border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #17274725}.serviceDetailImage{height:240px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden}.serviceDetailImage img{width:100%;height:100%;object-fit:cover}.detailSlideDots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}.detailSlideDot{width:7px;height:7px;border-radius:50%;background:#ffffff88;border:1px solid #fff}.detailSlideDot.active{width:19px;border-radius:9px;background:#fff}.serviceInfoPanels{display:grid;gap:10px;margin:16px 0}.serviceInfoPanel{background:#f7f9fd;border:1px solid #e1e8f2;border-radius:12px;padding:12px}.serviceInfoPanel h3{margin:0 0 9px;font-size:15px;color:#173b70}.serviceInfoLine{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:14px;line-height:1.4;color:#40516b}.serviceInfoIcon{font-weight:900;flex:none}.serviceInfoIcon.covered{color:#16834a}.serviceInfoIcon.not-covered{color:#c0392b}.serviceDetailBody{padding:18px}.serviceDetailBody h2{margin:0 0 12px}.serviceDetailClose{display:block;margin:0 0 12px auto;background:#172b50;color:white;border:0;border-radius:20px;padding:10px 16px}
 .servicePic{height:125px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:53px}
 .servicePic img{width:100%;height:100%;object-fit:cover}
 .info{padding:11px}
@@ -210,6 +210,9 @@ try {
         icon: service.icon || "🧹",
         image: service.image || "",
         description: service.description || "Service details will be confirmed during booking.",
+        serviceImages: Array.isArray(service.serviceImages) ? service.serviceImages.slice(0, 3).filter(photo => typeof photo === "string" && (photo.startsWith("data:image/") || /^https?:\\/\\//i.test(photo))) : [],
+        covered: Array.isArray(service.covered) ? service.covered.filter(item => typeof item === "string" && item.trim()).slice(0, 20) : [],
+        notCovered: Array.isArray(service.notCovered) ? service.notCovered.filter(item => typeof item === "string" && item.trim()).slice(0, 20) : [],
         options: Array.isArray(service.options) ? service.options.slice(0, 3).filter(option => option && String(option.name || "").trim() && Number.isFinite(Number(option.price)) && Number(option.price) >= 0).map(option => ({ name: String(option.name).trim(), price: Number(option.price) })) : []
       }));
     window.shebaMateFirebaseStatus = "connected";
@@ -375,6 +378,8 @@ function renderServices(){
 }
 let currentDetailServiceIndex=-1;
 let currentDetailOptionIndex=-1;
+let serviceDetailSlideTimer=null;
+let serviceDetailSlideIndex=0;
 function updateDetailOption(){
  const s=services[currentDetailServiceIndex];
  if(!s)return;
@@ -404,20 +409,43 @@ function openServiceDetails(index){
   s.options.map((option,i)=>'<option value="'+i+'">'+escapeHTML(option.name)+' · ₹'+option.price+'</option>').join("")+'</select>':'';
  const content=document.getElementById("serviceDetailContent");
  content.innerHTML=`
-  <div class="serviceDetailImage">${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)}">`:escapeHTML(s.icon||"🧹")}</div>
+  <div class="serviceDetailImage" id="serviceDetailHero">${(Array.isArray(s.serviceImages)&&s.serviceImages.length?s.serviceImages:(s.image?[s.image]:[])).length?'<img src="'+(Array.isArray(s.serviceImages)&&s.serviceImages.length?s.serviceImages[0]:s.image)+'" alt="'+escapeHTML(s.name)+'">':escapeHTML(s.icon||"🧹")}</div>
   <h2>${escapeHTML(s.name)}</h2>
   <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
   ${optionsMarkup}
   <p class="price">Price: ₹<span id="detailPrice">${Number(s.price)||0}</span>${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
-  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails()">Book This Service</button>`;
+  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails()">Book This Service</button>
+  <div class="serviceInfoPanels">
+   ${(Array.isArray(s.covered)&&s.covered.length)?'<section class="serviceInfoPanel"><h3>What is covered</h3>'+s.covered.map(item=>'<div class="serviceInfoLine"><span class="serviceInfoIcon covered">✓</span><span>'+escapeHTML(item)+'</span></div>').join("")+'</section>':""}
+   ${(Array.isArray(s.notCovered)&&s.notCovered.length)?'<section class="serviceInfoPanel"><h3>What isn’t covered</h3>'+s.notCovered.map(item=>'<div class="serviceInfoLine"><span class="serviceInfoIcon not-covered">×</span><span>'+escapeHTML(item)+'</span></div>').join("")+'</section>':""}</div>`;
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.add("open");
  detailScreen.style.display="block";
  detailScreen.scrollTop=0;
+ startServiceDetailSlideshow(s);
  document.body.style.overflow="hidden";
+}
+function startServiceDetailSlideshow(service){
+ if(serviceDetailSlideTimer){clearInterval(serviceDetailSlideTimer);serviceDetailSlideTimer=null;}
+ serviceDetailSlideIndex=0;
+ const photos=(Array.isArray(service.serviceImages)?service.serviceImages:[]).filter(photo=>typeof photo==="string"&&(photo.startsWith("data:image/")||/^https?:\\/\\//i.test(photo))).slice(0,3);
+ if(!photos.length&&service.image)photos.push(service.image);
+ const hero=document.getElementById("serviceDetailHero");
+ if(!hero||photos.length<2)return;
+ const img=hero.querySelector("img");
+ if(!img)return;
+ const dots=document.createElement("div");dots.className="detailSlideDots";
+ photos.forEach((photo,index)=>{const dot=document.createElement("span");dot.className="detailSlideDot"+(index===0?" active":"");dots.appendChild(dot);});
+ hero.appendChild(dots);
+ serviceDetailSlideTimer=setInterval(()=>{
+  serviceDetailSlideIndex=(serviceDetailSlideIndex+1)%photos.length;
+  img.src=photos[serviceDetailSlideIndex];
+  dots.querySelectorAll(".detailSlideDot").forEach((dot,index)=>dot.classList.toggle("active",index===serviceDetailSlideIndex));
+ },2800);
 }
 window.updateDetailOption=updateDetailOption;
 function closeServiceDetails(){
+ if(serviceDetailSlideTimer){clearInterval(serviceDetailSlideTimer);serviceDetailSlideTimer=null;}
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.remove("open");
  detailScreen.style.display="none";
