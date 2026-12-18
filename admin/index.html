@@ -206,6 +206,16 @@ small{color:#68758b}
 <section id="settings">
 <h3>Admin Settings</h3>
 <p>Signed in as the authorised administrator.</p>
+<div class="item" id="pricingTypesSettings">
+ <h4>Manage Pricing Types</h4>
+ <p><small>Add, rename or delete the pricing labels used when setting service prices. Existing services keep their saved type when a label is deleted.</small></p>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <input id="newPricingTypeName" maxlength="40" placeholder="Write a new pricing type" style="flex:1;min-width:170px;margin:5px 0">
+  <button id="addPricingTypeButton" type="button">＋ Add</button>
+ </div>
+ <div id="pricingTypeRecords"></div>
+ <p id="pricingTypeMessage" role="status">Loading pricing types…</p>
+</div>
 </section>
 <p><small>Admin sign-in uses Firebase Authentication. Services, banners and customer bookings are read and managed through Firestore. Firestore security rules must allow public booking creation and authorised admin reads/updates.</small></p>
 </main>
@@ -217,7 +227,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
+  getFirestore, collection, getDocs, getDoc, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, setDoc
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -366,6 +376,7 @@ function showAdmin(user) {
   if (authorised) {
     startDashboardLiveCounts();
     startLocationAdmin();
+    loadPricingTypes();
     loadAdminServices().then(() => {
       loadFeaturedBannerServiceOptions();
       loadPromoPosterServices().then(loadPromoPosters);
@@ -384,6 +395,63 @@ const serviceMessage = document.getElementById("serviceMessage");
 const addServiceButton = document.getElementById("addServiceButton");
 const cancelServiceEditButton = document.getElementById("cancelServiceEditButton");
 let editingServiceId = null;
+
+const defaultPricingTypes=["Fixed Price","Monthly","Per Minute","Per Hour","Percentage"];
+let pricingTypes=[...defaultPricingTypes];
+const pricingTypeSelect=document.getElementById("servicePricingType");
+const pricingTypeRecords=document.getElementById("pricingTypeRecords");
+const pricingTypeMessage=document.getElementById("pricingTypeMessage");
+function syncPricingTypeSelect(currentValue){
+ const selected=currentValue!==undefined?String(currentValue):pricingTypeSelect.value;
+ pricingTypeSelect.innerHTML="";
+ const values=[...pricingTypes];
+ if(selected&&!values.includes(selected))values.push(selected);
+ values.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;pricingTypeSelect.appendChild(option);});
+ if(selected&&values.includes(selected))pricingTypeSelect.value=selected;
+}
+function renderPricingTypes(){
+ syncPricingTypeSelect();
+ pricingTypeRecords.innerHTML="";
+ if(!pricingTypes.length){pricingTypeRecords.textContent="No pricing types. Add one above.";return;}
+ pricingTypes.forEach((name,index)=>{
+  const row=document.createElement("div");row.className="item";row.style.cssText="display:flex;gap:7px;align-items:center;flex-wrap:wrap";
+  const input=document.createElement("input");input.value=name;input.maxLength=40;input.setAttribute("aria-label","Pricing type name");input.style.cssText="flex:1;min-width:130px;margin:0";
+  const save=document.createElement("button");save.type="button";save.textContent="Save";
+  save.addEventListener("click",async()=>{
+   const next=input.value.trim();
+   if(!next){pricingTypeMessage.textContent="Enter a name.";return;}
+   if(pricingTypes.some((value,i)=>i!==index&&value.toLowerCase()===next.toLowerCase())){pricingTypeMessage.textContent="This pricing type already exists.";return;}
+   const updated=[...pricingTypes];updated[index]=next;await persistPricingTypes(updated);
+  });
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";remove.style.background="#a83232";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Delete pricing type "+name+" from the available list? Existing services keep their saved type."))return;
+   await persistPricingTypes(pricingTypes.filter((value,i)=>i!==index));
+  });
+  row.append(input,save,remove);pricingTypeRecords.appendChild(row);
+ });
+}
+async function persistPricingTypes(next){
+ const button=document.getElementById("addPricingTypeButton");button.disabled=true;
+ try{
+  await setDoc(doc(db,"settings","pricingTypesPreview"),{items:next,updatedAt:serverTimestamp()},{merge:true});
+  pricingTypes=next;renderPricingTypes();pricingTypeMessage.textContent="Pricing types saved ✓";
+ }catch(error){pricingTypeMessage.textContent="Save failed: "+(error.code||error.message||"unknown error");}
+ finally{button.disabled=false;}
+}
+async function loadPricingTypes(){
+ try{
+  const snap=await getDoc(doc(db,"settings","pricingTypesPreview"));
+  if(snap.exists()&&Array.isArray(snap.data().items))pricingTypes=snap.data().items.map(value=>String(value).trim()).filter(Boolean).slice(0,100);
+  renderPricingTypes();pricingTypeMessage.textContent="Pricing types loaded.";
+ }catch(error){renderPricingTypes();pricingTypeMessage.textContent="Could not load pricing types: "+(error.code||error.message);}
+}
+document.getElementById("addPricingTypeButton").addEventListener("click",async()=>{
+ const input=document.getElementById("newPricingTypeName"),name=input.value.trim();
+ if(!name){pricingTypeMessage.textContent="Write a pricing type first.";return;}
+ if(pricingTypes.some(value=>value.toLowerCase()===name.toLowerCase())){pricingTypeMessage.textContent="This pricing type already exists.";return;}
+ await persistPricingTypes([...pricingTypes,name]);input.value="";
+});
 
 const defaultCategories = [
   { key: "home", name: "Home", order: 1 },
@@ -630,7 +698,7 @@ function resetServiceForm() {
   editingServiceId = null;
   ["serviceName","serviceDescription","servicePrice","serviceImage","serviceDetailImages","serviceCovered","serviceNotCovered"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("serviceCategory").value = "";
-  document.getElementById("servicePricingType").value = "Fixed Price";
+  syncPricingTypeSelect("Fixed Price");
   for (let i = 1; i <= 3; i++) { document.getElementById("serviceOptionName" + i).value = ""; document.getElementById("serviceOptionPrice" + i).value = ""; }
   addServiceButton.textContent = "Add Service"; cancelServiceEditButton.hidden = true;
 }
@@ -646,7 +714,7 @@ async function loadAdminServices() {
       const title = document.createElement("strong"); title.textContent = item.name || "Unnamed service";
       const details = document.createElement("p"); details.textContent = (item.category || item.categoryKey || "") + " · ₹" + (Number(item.price) || 0) + " · " + (item.pricingType || "Fixed Price") + " · Detail photos: " + (Array.isArray(item.serviceImages) ? item.serviceImages.length : 0) + " · " + (item.enabled === false ? "Disabled" : "Enabled");
       const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
-      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; document.getElementById("servicePricingType").value = item.pricingType || "Fixed Price"; for (let i = 1; i <= 3; i++) { const option = (Array.isArray(item.options) ? item.options : [])[i - 1] || {}; document.getElementById("serviceOptionName" + i).value = option.name || ""; document.getElementById("serviceOptionPrice" + i).value = option.price ?? ""; } document.getElementById("serviceImage").value = ""; document.getElementById("serviceDetailImages").value = ""; document.getElementById("serviceCovered").value = Array.isArray(item.covered) ? item.covered.join("\n") : ""; document.getElementById("serviceNotCovered").value = Array.isArray(item.notCovered) ? item.notCovered.join("\n") : ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
+      edit.addEventListener("click", () => { editingServiceId = serviceDoc.id; document.getElementById("serviceName").value = item.name || ""; document.getElementById("serviceCategory").value = item.categoryKey || ""; document.getElementById("serviceDescription").value = item.description || ""; document.getElementById("servicePrice").value = Number(item.price) || 0; syncPricingTypeSelect(item.pricingType || "Fixed Price"); for (let i = 1; i <= 3; i++) { const option = (Array.isArray(item.options) ? item.options : [])[i - 1] || {}; document.getElementById("serviceOptionName" + i).value = option.name || ""; document.getElementById("serviceOptionPrice" + i).value = option.price ?? ""; } document.getElementById("serviceImage").value = ""; document.getElementById("serviceDetailImages").value = ""; document.getElementById("serviceCovered").value = Array.isArray(item.covered) ? item.covered.join("\n") : ""; document.getElementById("serviceNotCovered").value = Array.isArray(item.notCovered) ? item.notCovered.join("\n") : ""; addServiceButton.textContent = "Save Changes"; cancelServiceEditButton.hidden = false; serviceMessage.textContent = "Editing service. Choose a photo only to replace the current one."; document.getElementById("services").scrollIntoView({behavior:"smooth"}); });
       const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = item.enabled === false ? "Enable" : "Disable";
       toggle.addEventListener("click", async () => { try { await updateDoc(doc(db, "services", serviceDoc.id), { enabled: item.enabled === false, updatedAt: serverTimestamp() }); await loadAdminServices(); } catch (error) { serviceMessage.textContent = error.code || error.message; } });
       const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
