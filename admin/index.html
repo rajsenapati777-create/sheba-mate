@@ -678,6 +678,28 @@ function loadAdminBookings() {
       const save = document.createElement("button");
       save.type = "button";
       save.textContent = recentlyUpdatedBookingStatuses.get(bookingDoc.id) === status.value ? "Updated ✓" : "Update Status";
+      const retryTracking = document.createElement("button");
+      retryTracking.type = "button";
+      retryTracking.textContent = "Retry Customer Tracking";
+      retryTracking.hidden = true;
+      retryTracking.addEventListener("click", async () => {
+        retryTracking.disabled = true;
+        retryTracking.textContent = "Retrying...";
+        try {
+          await setDoc(doc(db, "orderTracking", bookingDoc.id), {
+            status: status.value, updatedAt: serverTimestamp()
+          });
+          recentlyUpdatedBookingStatuses.set(bookingDoc.id, status.value);
+          save.textContent = "Updated ✓";
+          retryTracking.hidden = true;
+          serviceMessage.textContent = "Customer tracking synced successfully.";
+        } catch (trackingError) {
+          retryTracking.textContent = "Retry Customer Tracking";
+          serviceMessage.textContent = "Tracking retry failed: " + (trackingError.code || trackingError.message || "permission check required");
+        } finally {
+          retryTracking.disabled = false;
+        }
+      });
       status.addEventListener("change", () => {
         if (recentlyUpdatedBookingStatuses.get(bookingDoc.id) !== status.value) {
           save.textContent = "Update Status";
@@ -703,7 +725,8 @@ function loadAdminBookings() {
           } catch (trackingError) {
             recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
             save.textContent = "Booking Saved · Tracking Failed";
-            serviceMessage.textContent = "Booking status saved, but customer tracking did not sync. Check Firestore orderTracking permission: " + (trackingError.code || trackingError.message || "permission check required");
+            retryTracking.hidden = false;
+            serviceMessage.textContent = "Booking status saved, but customer tracking did not sync. Retry tracking after checking Firestore permission: " + (trackingError.code || trackingError.message || "permission check required");
           }
         } catch (error) {
           recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
@@ -713,7 +736,7 @@ function loadAdminBookings() {
           save.disabled = false;
         }
       });
-      row.append(details, status, save);
+      row.append(details, status, save, retryTracking);
       container.appendChild(row);
     });
   }, (error) => {
