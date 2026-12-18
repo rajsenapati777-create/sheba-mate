@@ -675,6 +675,7 @@ function loadAdminBookings() {
         status.appendChild(option);
       });
       status.value = item.status || "Pending";
+      let lastSavedBookingStatus = status.value;
       const save = document.createElement("button");
       save.type = "button";
       save.textContent = recentlyUpdatedBookingStatuses.get(bookingDoc.id) === status.value ? "Updated ✓" : "Update Status";
@@ -687,7 +688,7 @@ function loadAdminBookings() {
         retryTracking.textContent = "Retrying...";
         try {
           await setDoc(doc(db, "orderTracking", bookingDoc.id), {
-            status: status.value, updatedAt: serverTimestamp()
+            status: lastSavedBookingStatus, updatedAt: serverTimestamp()
           });
           recentlyUpdatedBookingStatuses.set(bookingDoc.id, status.value);
           save.textContent = "Updated ✓";
@@ -716,6 +717,7 @@ function loadAdminBookings() {
           await updateDoc(doc(db, "bookings", bookingDoc.id), {
             status: selectedStatus, updatedAt
           });
+          lastSavedBookingStatus = selectedStatus;
           try {
             await setDoc(doc(db, "orderTracking", bookingDoc.id), {
               status: selectedStatus, updatedAt
