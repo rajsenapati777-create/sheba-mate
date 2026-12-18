@@ -93,9 +93,33 @@ button{cursor:pointer}
 #welcomeScreen.video-ready .welcomeVideoFrame video{opacity:1}
 .welcomeVideoAction{position:absolute;z-index:3;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 18px}
 #welcomeStart{border:0;border-radius:30px;padding:15px 34px;min-width:190px;background:linear-gradient(100deg,#0754bd,#087ee8);color:#fff;font-size:16px;font-weight:900;box-shadow:0 9px 25px #0754bd40;cursor:pointer}
+
+
+/* Separate customer sign-in choice shown after the welcome video. */
+#customerLoginScreen{position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#fffdf0,#fff8dc 55%,#fffbed);color:#173b70}
+#customerLoginScreen.visible{display:flex}
+.customerLoginCard{width:min(100%,420px);padding:26px 22px;background:#fff;border:1px solid #f0e3bd;border-radius:20px;box-shadow:0 12px 36px #173b7018;text-align:center}
+.customerLoginCard h2{margin:0 0 8px;font-size:24px}
+.customerLoginCard p{color:#65718a;line-height:1.5}
+.customerLoginCard input{box-sizing:border-box;width:100%;padding:14px;border:1px solid #d5dce8;border-radius:10px;font-size:16px;margin:12px 0}
+.customerLoginCard button{width:100%;border:0;border-radius:28px;padding:14px 18px;font-size:16px;font-weight:800}
+#customerOtpContinue{background:#dce5f1;color:#52647b;cursor:not-allowed}
+#customerSkipLogin{margin-top:10px;background:#0754bd;color:#fff;cursor:pointer}
+#customerLoginStatus{min-height:20px;font-size:13px;color:#9a5a12}
 </style>
 </head>
 <body>
+<div id="customerLoginScreen" role="dialog" aria-modal="true" aria-label="Customer login">
+  <div class="customerLoginCard">
+    <h2>Sheba Mate Login / Sign Up</h2>
+    <p>Enter your phone number to use OTP login. You can also continue without signing in.</p>
+    <label for="customerLoginPhone">Phone Number</label>
+    <input id="customerLoginPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="Enter 10-digit mobile number">
+    <button id="customerOtpContinue" type="button" disabled>OTP Login / Sign Up</button>
+    <p id="customerLoginStatus" role="status">OTP service setup is not complete yet.</p>
+    <button id="customerSkipLogin" type="button">Skip for now</button>
+  </div>
+</div>
 <div id="welcomeScreen" role="dialog" aria-modal="true" aria-label="Sheba Mate welcome">
   <div class="welcomeVideoFrame">
     <video id="welcomeVideo" autoplay muted playsinline loop preload="metadata" title="Sheba Mate welcome video">
@@ -292,7 +316,13 @@ try {
  }
  start.addEventListener("click",()=>{
   screen.classList.add("leaving");
-  window.setTimeout(()=>{screen.style.display="none";},600);
+  window.setTimeout(()=>{
+   screen.style.display="none";
+   document.getElementById("customerLoginScreen").classList.add("visible");
+  },600);
+ });
+ document.getElementById("customerSkipLogin").addEventListener("click",()=>{
+  document.getElementById("customerLoginScreen").classList.remove("visible");
  });
 })();
 const defaultServices=[
