@@ -365,17 +365,23 @@ window.addEventListener("shebaMateCategoriesLoaded", event => {
  document.getElementById("servicesHeading").textContent = active ? active.name + " Services" : "Our Services";
 });
 
-let customerCoverageEnabled=false, customerCoverageLoaded=false, customerServiceAreas=[], selectedCustomerAreaId="";
+let customerCoverageEnabled=false, customerCoverageLoaded=false, customerAreasLoaded=false, customerCoverageError=false, customerAreasError=false, customerServiceAreas=[], selectedCustomerAreaId="";
 function isServiceAvailableInSelectedArea(service){
- if(!customerCoverageLoaded)return false;
+ if(!customerCoverageLoaded||customerCoverageError)return false;
  if(!customerCoverageEnabled)return true;
+ if(!customerAreasLoaded||customerAreasError)return false;
  const area=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
  return !!area&&Array.isArray(area.serviceIds)&&area.serviceIds.includes(service.id);
 }
 function updateCustomerAreaUI(){
  const picker=document.getElementById("customerLocationPicker"),select=document.getElementById("customerServiceArea"),hint=document.getElementById("customerLocationHint");
  if(!picker||!select)return;
- if(!customerCoverageLoaded){
+ if(customerCoverageError||(customerCoverageEnabled&&customerAreasError)){
+  picker.hidden=false;select.disabled=true;
+  hint.textContent=customerCoverageError?"Could not verify service availability. Services are temporarily hidden; please try again.":"Could not load service areas. Please try again.";
+  renderServices();return;
+ }
+ if(!customerCoverageLoaded||(customerCoverageEnabled&&!customerAreasLoaded)){
   picker.hidden=false;select.disabled=true;
   hint.textContent="Checking service availability. Please wait…";
   renderServices();return;
@@ -397,19 +403,23 @@ document.getElementById("customerServiceArea").addEventListener("change",event=>
 function startCustomerLocationListeners(db){
  onSnapshot(doc(db,"settings","serviceCoverage"),snap=>{
   customerCoverageEnabled=snap.exists()&&snap.data().enabled===true;
-  customerCoverageLoaded=true;
+  customerCoverageLoaded=true;customerCoverageError=false;
   updateCustomerAreaUI();
  },error=>{
   console.error("Service coverage setting unavailable",error);
-  customerCoverageLoaded=false;
-  document.getElementById("customerLocationHint").textContent="Could not verify service availability. Services are temporarily hidden; please try again.";
+  customerCoverageLoaded=false;customerCoverageError=true;
   updateCustomerAreaUI();
  });
  onSnapshot(collection(db,"serviceAreas"),snap=>{
   customerServiceAreas=snap.docs.map(d=>({id:d.id,...d.data()}));
+  customerAreasLoaded=true;customerAreasError=false;
   try{selectedCustomerAreaId=localStorage.getItem("sm2_selected_service_area")||"";}catch(e){}
   updateCustomerAreaUI();
- },error=>{console.error("Service areas unavailable",error);customerServiceAreas=[];selectedCustomerAreaId="";document.getElementById("customerLocationHint").textContent="Could not load service areas. Please try again.";updateCustomerAreaUI();});
+ },error=>{
+  console.error("Service areas unavailable",error);
+  customerServiceAreas=[];selectedCustomerAreaId="";customerAreasLoaded=false;customerAreasError=true;
+  updateCustomerAreaUI();
+ });
 }
 
 function normalizeCategoryValue(value){
