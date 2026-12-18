@@ -118,6 +118,11 @@ button{cursor:pointer}
 </div>
 <div class="categoryBanner" id="categoryBanner" hidden></div>
 <div id="featuredBannerMount"></div>
+<section id="customerLocationPicker" class="item" style="margin:14px 0;padding:14px;background:#fff;border-radius:14px">
+<strong>📍 Select Your Service Area</strong>
+<p id="customerLocationHint">Choose your area to see available services.</p>
+<select id="customerServiceArea"><option value="">Select your area</option></select>
+</section>
 <h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
 <div id="serviceDetail" class="serviceDetail" role="dialog" aria-modal="true" aria-label="Service details"><div class="serviceDetailInner"><div class="serviceDetailBody"><button type="button" class="serviceDetailClose" onclick="closeServiceDetails()">✕ Close</button><div id="serviceDetailContent"></div></div></div></div>
@@ -175,6 +180,7 @@ const firebaseConfig = {
 try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
+  startCustomerLocationListeners(db);
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
@@ -337,6 +343,41 @@ window.addEventListener("shebaMateCategoriesLoaded", event => {
  const active = categories.find(category => category.key === activeCategory);
  document.getElementById("servicesHeading").textContent = active ? active.name + " Services" : "Our Services";
 });
+
+let customerCoverageEnabled=false, customerServiceAreas=[], selectedCustomerAreaId="";
+function isServiceAvailableInSelectedArea(service){
+ if(!customerCoverageEnabled)return true;
+ const area=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
+ return !!area&&Array.isArray(area.serviceIds)&&area.serviceIds.includes(service.id);
+}
+function updateCustomerAreaUI(){
+ const picker=document.getElementById("customerLocationPicker"),select=document.getElementById("customerServiceArea"),hint=document.getElementById("customerLocationHint");
+ if(!picker||!select)return;
+ picker.hidden=!customerCoverageEnabled;
+ if(!customerCoverageEnabled){selectedCustomerAreaId="";renderServices();return;}
+ const available=customerServiceAreas.filter(x=>x.enabled!==false);
+ select.innerHTML='<option value="">Select your area</option>'+available.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML([x.name,x.city,x.district].filter(Boolean).join(", "))+(x.pinCode?" - "+escapeHTML(x.pinCode):"")+'</option>').join("");
+ if(available.some(x=>x.id===selectedCustomerAreaId))select.value=selectedCustomerAreaId;else selectedCustomerAreaId="";
+ hint.textContent=selectedCustomerAreaId?"Showing services available in your selected area.":"Please select your area to see available services.";
+ renderServices();
+}
+document.getElementById("customerServiceArea").addEventListener("change",event=>{
+ selectedCustomerAreaId=event.target.value;
+ try{localStorage.setItem("sm2_selected_service_area",selectedCustomerAreaId);}catch(e){}
+ updateCustomerAreaUI();
+});
+function startCustomerLocationListeners(db){
+ onSnapshot(doc(db,"settings","serviceCoverage"),snap=>{
+  customerCoverageEnabled=snap.exists()&&snap.data().enabled===true;
+  updateCustomerAreaUI();
+ },error=>{console.error("Service coverage setting unavailable",error);});
+ onSnapshot(collection(db,"serviceAreas"),snap=>{
+  customerServiceAreas=snap.docs.map(d=>({id:d.id,...d.data()}));
+  try{selectedCustomerAreaId=localStorage.getItem("sm2_selected_service_area")||"";}catch(e){}
+  updateCustomerAreaUI();
+ },error=>{console.error("Service areas unavailable",error);document.getElementById("customerLocationHint").textContent="Could not load service areas. Please try again.";});
+}
+
 function normalizeCategoryValue(value){
   return String(value || "").trim().toLowerCase()
     .replace(/&/g, "and")
@@ -344,12 +385,14 @@ function normalizeCategoryValue(value){
     .trim();
 }
 function getFilteredServices(){
-  if (!activeCategory) return services.map((service, index) => ({ service, index }));
+  if(customerCoverageEnabled&&!selectedCustomerAreaId)return [];
+  const areaFiltered=services.map((service,index)=>({service,index})).filter(({service})=>isServiceAvailableInSelectedArea(service));
+  if (!activeCategory) return areaFiltered;
   const selected = categories.find(category => category.key === activeCategory);
   if (!selected) return [];
   const selectedName = normalizeCategoryValue(selected.name);
   const selectedKey = normalizeCategoryValue(selected.key);
-  return services.map((service, index) => ({ service, index })).filter(({ service }) => {
+  return areaFiltered.filter(({ service }) => {
     if (service.categoryKey) return service.categoryKey === activeCategory;
     const legacyCategory = normalizeCategoryValue(service.category);
     return !!legacyCategory && (legacyCategory === selectedName || legacyCategory === selectedKey);
@@ -393,7 +436,8 @@ function renderPromoPosterCarousel(){
 function renderServices(){
  const container=document.getElementById("services");
  const visible=getFilteredServices();
- if(activeCategory&&!visible.length){
+ if(customerCoverageEnabled&&!selectedCustomerAreaId){container.innerHTML='<p class="empty">Please select your service area above to view available services.</p>';
+ }else if(activeCategory&&!visible.length){
   container.innerHTML='<p class="empty">No services in this category yet.</p>';
  }else{
   container.innerHTML=visible.map(({service:s,index:i},position)=>{
@@ -607,7 +651,9 @@ const button=this.querySelector("button");
 if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent. Please check your connection.";return;}
 button.disabled=true; message.textContent="Sending your booking...";
 try{
- const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
+ if(customerCoverageEnabled&&!selectedCustomerAreaId){message.textContent="Please select your service area before booking.";button.disabled=false;document.getElementById("customerLocationPicker").scrollIntoView({behavior:"smooth",block:"center"});return;}
+ const selectedArea=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
+ const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp(),...(customerCoverageEnabled&&selectedArea?{serviceArea:[selectedArea.name,selectedArea.city,selectedArea.district].filter(Boolean).join(", ")}:{})};
  // Persist customer details at submission time as a reliable fallback to input events.
  try{localStorage.setItem(customerProfileKey,JSON.stringify({name:booking.name,phone:booking.phone,address:booking.address}));}catch(profileError){console.warn("Could not save customer details.",profileError);}
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
