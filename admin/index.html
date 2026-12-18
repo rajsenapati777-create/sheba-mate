@@ -690,8 +690,8 @@ function loadAdminBookings() {
           await setDoc(doc(db, "orderTracking", bookingDoc.id), {
             status: lastSavedBookingStatus, updatedAt: serverTimestamp()
           });
-          recentlyUpdatedBookingStatuses.set(bookingDoc.id, status.value);
-          save.textContent = "Updated ✓";
+          recentlyUpdatedBookingStatuses.set(bookingDoc.id, lastSavedBookingStatus);
+          save.textContent = status.value === lastSavedBookingStatus ? "Updated ✓" : "Update Status";
           retryTracking.hidden = true;
           serviceMessage.textContent = "Customer tracking synced successfully.";
         } catch (trackingError) {
