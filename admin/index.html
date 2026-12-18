@@ -372,6 +372,7 @@ function showAdmin(user) {
     startDashboardLiveCounts();
     startLocationAdmin();
     loadPricingTypes();
+    loadCategoryBannerEffects();
     loadAdminServices().then(() => {
       loadFeaturedBannerServiceOptions();
       loadPromoPosterServices().then(loadPromoPosters);
@@ -433,6 +434,17 @@ async function persistPricingTypes(next){
   pricingTypes=next;renderPricingTypes();pricingTypeMessage.textContent="Pricing types saved ✓";
  }catch(error){pricingTypeMessage.textContent="Save failed: "+(error.code||error.message||"unknown error");}
  finally{button.disabled=false;}
+}
+async function loadCategoryBannerEffects(){
+ const message=document.getElementById("categoryBannerEffectsMessage");
+ try{
+  const snap=await getDoc(doc(db,"banners","category"));
+  const effects=snap.exists()&&snap.data().effects?snap.data().effects:{};
+  document.getElementById("categoryBannerLights").checked=effects.lights!==false;
+  document.getElementById("categoryBannerFlowers").checked=effects.flowers!==false;
+  document.getElementById("categoryBannerEffectSpeed").value=["slow","normal","fast"].includes(effects.speed)?effects.speed:"normal";
+  message.textContent="Current decoration settings loaded.";
+ }catch(error){message.textContent="Could not load decoration settings: "+(error.code||error.message||"unknown error");}
 }
 async function loadPricingTypes(){
  try{
