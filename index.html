@@ -223,7 +223,7 @@ try {
   onSnapshot(collection(db, "promoPosters"), (posterSnapshot) => {
     promoPosters = posterSnapshot.docs.map(d => ({ id:d.id, ...d.data() }))
       .filter(p => p.enabled !== false && p.imageUrl && p.serviceId &&
-        (String(p.imageUrl).startsWith("data:image/") || /^https?:\\/\\//i.test(String(p.imageUrl))))
+        (String(p.imageUrl).startsWith("data:image/") || /^https?:\/\//i.test(String(p.imageUrl))))
       .sort((x,y) => (Number(x.order)||0) - (Number(y.order)||0)).slice(0,5);
     renderServices();
   }, error => console.error("ShebaMate promotional posters listener failed", error));
@@ -257,7 +257,7 @@ try {
         icon: service.icon || "🧹",
         image: service.image || "",
         description: service.description || "Service details will be confirmed during booking.",
-        serviceImages: Array.isArray(service.serviceImages) ? service.serviceImages.slice(0, 3).filter(photo => typeof photo === "string" && (photo.startsWith("data:image/") || /^https?:\\/\\//i.test(photo))) : [],
+        serviceImages: Array.isArray(service.serviceImages) ? service.serviceImages.slice(0, 3).filter(photo => typeof photo === "string" && (photo.startsWith("data:image/") || /^https?:\/\//i.test(photo))) : [],
         covered: Array.isArray(service.covered) ? service.covered.filter(item => typeof item === "string" && item.trim()).slice(0, 20) : [],
         notCovered: Array.isArray(service.notCovered) ? service.notCovered.filter(item => typeof item === "string" && item.trim()).slice(0, 20) : [],
         options: Array.isArray(service.options) ? service.options.slice(0, 3).filter(option => option && String(option.name || "").trim() && Number.isFinite(Number(option.price)) && Number(option.price) >= 0).map(option => ({ name: String(option.name).trim(), price: Number(option.price) })) : []
@@ -550,7 +550,7 @@ function openServiceDetails(index){
 function startServiceDetailSlideshow(service){
  if(serviceDetailSlideTimer){clearInterval(serviceDetailSlideTimer);serviceDetailSlideTimer=null;}
  serviceDetailSlideIndex=0;
- const photos=(Array.isArray(service.serviceImages)?service.serviceImages:[]).filter(photo=>typeof photo==="string"&&(photo.startsWith("data:image/")||/^https?:\\/\\//i.test(photo))).slice(0,3);
+ const photos=(Array.isArray(service.serviceImages)?service.serviceImages:[]).filter(photo=>typeof photo==="string"&&(photo.startsWith("data:image/")||/^https?:\/\//i.test(photo))).slice(0,3);
  if(!photos.length&&service.image)photos.push(service.image);
  const hero=document.getElementById("serviceDetailHero");
  if(!hero||photos.length<2)return;
