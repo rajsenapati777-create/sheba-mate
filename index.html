@@ -696,7 +696,8 @@ e.preventDefault();
 const message=document.getElementById("bookingMessage");
 const button=this.querySelector("button");
 if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent. Please check your connection.";return;}
-if(!customerCoverageLoaded){message.textContent="Service availability is still being checked. Please wait and try again.";return;}
+if(!customerCoverageLoaded||customerCoverageError){message.textContent="Service availability could not be verified. Please wait and try again.";return;}
+if(customerCoverageEnabled&&(!customerAreasLoaded||customerAreasError)){message.textContent="Your service areas are still loading or unavailable. Please wait and try again.";return;}
 button.disabled=true; message.textContent="Sending your booking...";
 try{
  if(customerCoverageEnabled&&!selectedCustomerAreaId){message.textContent="Please select your service area before booking.";button.disabled=false;document.getElementById("customerLocationPicker").scrollIntoView({behavior:"smooth",block:"center"});return;}
