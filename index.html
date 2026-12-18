@@ -367,6 +367,7 @@ window.addEventListener("shebaMateCategoriesLoaded", event => {
 
 let customerCoverageEnabled=false, customerCoverageLoaded=false, customerServiceAreas=[], selectedCustomerAreaId="";
 function isServiceAvailableInSelectedArea(service){
+ if(!customerCoverageLoaded)return false;
  if(!customerCoverageEnabled)return true;
  const area=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
  return !!area&&Array.isArray(area.serviceIds)&&area.serviceIds.includes(service.id);
