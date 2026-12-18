@@ -36,7 +36,7 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .price{background:#fff0a0;border-radius:20px;padding:7px 10px;font-weight:bold}
 .add{float:right;border:0;background:#0757ce;color:white;border-radius:50%;width:34px;height:34px;font-size:22px}
 .ad{margin-top:23px;border-radius:17px;overflow:hidden;background:linear-gradient(110deg,#ffdc00,#0753bd);color:white;text-align:center;font-size:22px;font-weight:900;min-height:115px;display:flex;align-items:center;justify-content:center}
-.ad img{width:100%;max-height:190px;object-fit:cover;display:block}
+.motionBannerSection{width:100%;margin:12px auto 10px;overflow:hidden}.motionBannerHeading{margin:0 0 10px;color:#173b70;font-size:19px;font-weight:900}.motionBannerViewport{display:flex;gap:11px;overflow-x:auto;padding:2px 7% 9px;scroll-snap-type:x mandatory;scroll-padding-inline:7%;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.motionBannerViewport::-webkit-scrollbar{display:none}.motionBannerSlide{position:relative;flex:0 0 86%;min-width:86%;height:148px;overflow:hidden;border-radius:17px;scroll-snap-align:center;background:linear-gradient(115deg,#08285d,#0876bd 62%,#e9782b);box-shadow:0 7px 18px #102b5022}.motionBannerSlide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.motionBannerLink{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:transparent;cursor:pointer}.motionBannerSlide:before{content:"";position:absolute;z-index:1;inset:-70% -30%;background:linear-gradient(110deg,transparent 42%,#ffffff48 50%,transparent 58%);transform:translateX(-65%) rotate(10deg);animation:motionBannerShine 5s ease-in-out infinite;pointer-events:none}.motionBannerSlide:after{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#061c45a8,transparent 78%);pointer-events:none}@keyframes motionBannerShine{0%,30%{transform:translateX(-70%) rotate(10deg)}75%,100%{transform:translateX(70%) rotate(10deg)}}@media(prefers-reduced-motion:reduce){.motionBannerSlide:before{animation:none}}.ad img{width:100%;max-height:190px;object-fit:cover;display:block}
 .appAd{margin:20px 0;background:linear-gradient(120deg,#062d83,#0878ed);color:white;padding:22px 12px;border-radius:18px;text-align:center}
 .appAd img{width:100%;max-height:170px;object-fit:cover;border-radius:12px}
 .appAd h2{color:white;margin:7px}
@@ -114,6 +114,7 @@ button{cursor:pointer}
 <button type="button" class="cat" onclick="filterCategory('other')"><b>🌴</b>Other</button>
 </div>
 <div class="categoryBanner" id="categoryBanner" hidden></div>
+<div id="featuredBannerMount"></div>
 <h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
 <div id="serviceDetail" class="serviceDetail" role="dialog" aria-modal="true" aria-label="Service details"><div class="serviceDetailInner"><div class="serviceDetailBody"><button type="button" class="serviceDetailClose" onclick="closeServiceDetails()">✕ Close</button><div id="serviceDetailContent"></div></div></div></div>
@@ -176,7 +177,9 @@ try {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
       .filter(b => b.position === "top" && b.image)
       .sort((x, y) => (Number(x.order) || 0) - (Number(y.order) || 0)).slice(0, 4);
+    featuredServiceBanners = top.filter(b => b.serviceId).slice(0, 4);
     if (top.length) banners = top.map(b => ({ title: "", image: b.image }));
+    renderMotionBannerSlider();
     const bottom = bannerSnapshot.docs.find(d => d.id === "bottom");
     if (bottom && bottom.data().image) adImage = bottom.data().image;
     const category = bannerSnapshot.docs.find(d => d.id === "category");
@@ -265,6 +268,7 @@ window.addEventListener("shebaMateServicesLoaded", (event) => {
   services = event.detail;
   renderServices();
   renderBanners();
+  renderMotionBannerSlider();
   // Refresh saved-order photos when Firebase service photos finish loading.
   renderSavedBookingIds();
 });
@@ -276,6 +280,7 @@ let banners=load("sm2_banners",[
 {title:"Quality Service at Your Doorstep",image:""}
 ]).slice(0,4);
 let adImage=localStorage.getItem("sm2_ad")||"";
+let featuredServiceBanners=[];
 let categoryBannerImage="";
 const defaultCategoryBannerMessages=["Home care, made easy","Trusted service at your doorstep","Book your service today","Quality care for every home"];
 let categoryBannerMessages=defaultCategoryBannerMessages.slice();
@@ -467,6 +472,37 @@ servicesContainer.addEventListener("keydown",event=>{
 });
 renderServices();
 let categoryBannerTextIndex=0;
+function renderMotionBannerSlider(){
+ const mount=document.getElementById("featuredBannerMount");
+ if(!mount)return;
+ const items=featuredServiceBanners.filter(b=>services.some(s=>s.id===b.serviceId));
+ if(!items.length){mount.innerHTML="";return;}
+ const slides=items.map((banner,index)=>{
+  const serviceIndex=services.findIndex(service=>service.id===banner.serviceId);
+  return '<div class="motionBannerSlide">'+(banner.image?'<img src="'+escapeHTML(banner.image)+'" alt="" loading="'+(index===0?'eager':'lazy')+'">':'')+'<button type="button" class="motionBannerLink" data-featured-service="'+serviceIndex+'" aria-label="Open linked service"></button></div>';
+ }).join("");
+ mount.innerHTML='<section class="motionBannerSection" aria-label="Popular Services"><h2 class="motionBannerHeading">Popular Services</h2><div class="motionBannerViewport" id="motionBannerViewport">'+slides+'</div></section>';
+ const viewport=document.getElementById("motionBannerViewport");
+ if(viewport&&!viewport.dataset.swipeReady){
+  viewport.dataset.swipeReady="true";
+  let timer=null;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
+  const start=()=>{stop();timer=setInterval(()=>{
+   const slide=viewport.querySelector(".motionBannerSlide");
+   if(!slide||viewport.scrollWidth<=viewport.clientWidth)return;
+   const step=slide.getBoundingClientRect().width+11,max=viewport.scrollWidth-viewport.clientWidth;
+   viewport.scrollTo({left:viewport.scrollLeft+step>=max-4?0:viewport.scrollLeft+step,behavior:"smooth"});
+  },4500);};
+  viewport.addEventListener("pointerdown",stop,{passive:true});
+  viewport.addEventListener("pointerup",start,{passive:true});
+  viewport.addEventListener("pointercancel",start,{passive:true});
+  start();
+ }
+}
+document.getElementById("featuredBannerMount").addEventListener("click",event=>{
+ const button=event.target.closest("[data-featured-service]");
+ if(button)openServiceDetails(Number(button.dataset.featuredService));
+});
 function renderCategoryBanner(){
  const container=document.getElementById("categoryBanner");
  if(!container)return;
