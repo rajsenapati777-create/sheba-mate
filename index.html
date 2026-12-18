@@ -409,7 +409,7 @@ function openServiceDetails(index){
   <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
   ${optionsMarkup}
   <p class="price">Price: ₹<span id="detailPrice">${Number(s.price)||0}</span>${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
-  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails()">Book This Service</button>`;
+  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails();setTimeout(()=>document.getElementById('booking')?.scrollIntoView({behavior:'smooth',block:'start'}),120)">Book This Service</button>`;
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.add("open");
  detailScreen.style.display="block";
