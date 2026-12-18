@@ -52,7 +52,7 @@ jobs:
         run: |
           mkdir -p www
           cp admin/index.html www/index.html
-          node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync("capacitor.config.json","utf8")); p.appId="com.shebamate.admin"; p.appName="ShebaMate Admin"; fs.writeFileSync("capacitor.config.json", JSON.stringify(p,null,2)+"\\n");'
+          node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync("capacitor.config.json","utf8")); p.appId="com.shebamate.admin"; p.appName="ShebaMate Admin"; fs.writeFileSync("capacitor.config.json", JSON.stringify(p,null,2)+"\n");'
 
       - name: Generate Android project
         run: npx cap add android
