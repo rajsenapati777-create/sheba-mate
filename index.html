@@ -394,7 +394,7 @@ function renderServices(){
      <span class="price">₹${Number(s.price)||0}</span>
      <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
     </div>`;
-   return card+(!activeCategory&&position===Math.min(7,visible.length-1)?renderPromoPosterCarousel():"");
+   return card+(!activeCategory&&position===7?renderPromoPosterCarousel():"");
   }).join("");
  }
  document.getElementById("serviceChoice").innerHTML=
