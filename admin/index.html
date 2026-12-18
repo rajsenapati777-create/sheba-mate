@@ -300,13 +300,13 @@ async function loadLocationServiceChoices(){
  const host=document.getElementById("locationServiceChoices");
  try{
   const snap=await getDocs(collection(db,"services"));
-  locationServiceOptions=snap.docs.map(d=>({id:d.id,name:d.data().name||"Service",enabled:d.data().enabled!==false})).filter(x=>x.enabled);
+  locationServiceOptions=snap.docs.map(d=>({id:d.id,name:d.data().name||"Service",enabled:d.data().enabled!==false}));
   host.replaceChildren();
   if(!locationServiceOptions.length){host.textContent="No enabled services found.";return false;}
   locationServiceOptions.forEach(item=>{
    const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
    const input=document.createElement("input");input.type="checkbox";input.value=item.id;input.style.width="auto";
-   const span=document.createElement("span");span.textContent=item.name;
+   const span=document.createElement("span");span.textContent=item.name+(item.enabled?"":" (Globally disabled)");
    label.append(input,span);host.appendChild(label);
   });
   return true;
