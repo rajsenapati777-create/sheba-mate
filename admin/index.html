@@ -150,7 +150,7 @@ small{color:#68758b}
 <p><small>Posters appear after the first 8 service cards. Each poster opens its linked service. Images are compressed and stored in Firestore; Firebase Storage is not used.</small></p>
 <label>Poster Title</label><input id="promoPosterTitle" maxlength="80" placeholder="e.g. Home Deep Cleaning">
 <label>Small Label</label><input id="promoPosterEyebrow" maxlength="35" placeholder="SPECIAL OFFER">
-<label>Short Description</label><textarea id="promoPosterMessage" maxlength="180" placeholder="Short description"></textarea>
+<label>Short Description</label><textarea id="promoPosterDescription" maxlength="180" placeholder="Short description"></textarea>
 <label>Poster Image (phone gallery)</label><input id="promoPosterImage" type="file" accept="image/*">
 <label>Linked Service</label><select id="promoPosterService"><option value="">Select service</option></select>
 <label>Display Order</label><input id="promoPosterOrder" type="number" min="1" max="99" value="1">
@@ -643,7 +643,7 @@ function renderPromoPosterRecords(){
  });
 }
 function resetPromoPosterForm(){
- ["promoPosterTitle","promoPosterEyebrow","promoPosterMessage","promoPosterEditingId"].forEach(id=>document.getElementById(id).value="");
+ ["promoPosterTitle","promoPosterEyebrow","promoPosterDescription","promoPosterEditingId"].forEach(id=>document.getElementById(id).value="");
  document.getElementById("promoPosterImage").value="";document.getElementById("promoPosterService").value="";
  document.getElementById("promoPosterOrder").value=String(promoPosterItems.length+1);document.getElementById("promoPosterEnabled").checked=true;
  document.getElementById("savePromoPosterButton").textContent="Save Poster";document.getElementById("cancelPromoPosterEditButton").hidden=true;
@@ -651,7 +651,7 @@ function resetPromoPosterForm(){
 function editPromoPoster(id){
  const p=promoPosterItems.find(x=>x.id===id);if(!p)return;
  document.getElementById("promoPosterEditingId").value=id;document.getElementById("promoPosterTitle").value=p.title||"";
- document.getElementById("promoPosterEyebrow").value=p.eyebrow||"";document.getElementById("promoPosterMessage").value=p.message||"";
+ document.getElementById("promoPosterEyebrow").value=p.eyebrow||"";document.getElementById("promoPosterDescription").value=p.message||"";
  document.getElementById("promoPosterService").value=p.serviceId||"";document.getElementById("promoPosterOrder").value=Number(p.order)||1;
  document.getElementById("promoPosterEnabled").checked=p.enabled!==false;document.getElementById("savePromoPosterButton").textContent="Update Poster";
  document.getElementById("cancelPromoPosterEditButton").hidden=false;promoPosterMessage.textContent="Select a new image only to replace the existing one.";
@@ -676,7 +676,7 @@ document.getElementById("savePromoPosterButton").addEventListener("click",async(
  button.disabled=true;promoPosterMessage.textContent="Compressing and saving poster...";
  try{
   const imageUrl=file?await compressBannerImage(file):existing.imageUrl;
-  const data={title,eyebrow:document.getElementById("promoPosterEyebrow").value.trim()||"SHEBAMATE SERVICE",message:document.getElementById("promoPosterMessage").value.trim(),imageUrl,serviceId,serviceName:service.name||"",order:Math.max(1,Number(document.getElementById("promoPosterOrder").value)||1),enabled:document.getElementById("promoPosterEnabled").checked,updatedAt:serverTimestamp()};
+  const data={title,eyebrow:document.getElementById("promoPosterEyebrow").value.trim()||"SHEBAMATE SERVICE",message:document.getElementById("promoPosterDescription").value.trim(),imageUrl,serviceId,serviceName:service.name||"",order:Math.max(1,Number(document.getElementById("promoPosterOrder").value)||1),enabled:document.getElementById("promoPosterEnabled").checked,updatedAt:serverTimestamp()};
   if(editingId)await updateDoc(doc(db,"promoPosters",editingId),data);else await addDoc(collection(db,"promoPosters"),{...data,createdAt:serverTimestamp()});
   promoPosterMessage.textContent="Poster saved successfully.";resetPromoPosterForm();await loadPromoPosters();
  }catch(e){promoPosterMessage.textContent="Poster save failed: "+(e.code||e.message||"unknown error");}
