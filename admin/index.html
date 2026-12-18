@@ -686,9 +686,15 @@ function loadAdminBookings() {
         save.textContent = "Saving...";
         recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
         try {
-          await updateDoc(doc(db, "bookings", bookingDoc.id), {
-            status: selectedStatus, updatedAt: serverTimestamp()
-          });
+          const updatedAt = serverTimestamp();
+          await Promise.all([
+            updateDoc(doc(db, "bookings", bookingDoc.id), {
+              status: selectedStatus, updatedAt
+            }),
+            setDoc(doc(db, "orderTracking", bookingDoc.id), {
+              status: selectedStatus, updatedAt
+            })
+          ]);
           save.textContent = "Updated ✓";
         } catch (error) {
           recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
