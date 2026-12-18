@@ -671,7 +671,26 @@ button.disabled=true; message.textContent="Sending your booking...";
 try{
  if(customerCoverageEnabled&&!selectedCustomerAreaId){message.textContent="Please select your service area before booking.";button.disabled=false;document.getElementById("customerLocationPicker").scrollIntoView({behavior:"smooth",block:"center"});return;}
  const selectedArea=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
- const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp(),...(customerCoverageEnabled&&selectedArea?{serviceArea:[selectedArea.name,selectedArea.city,selectedArea.district].filter(Boolean).join(", ")}:{})};
+ if(customerCoverageEnabled&&!selectedArea){
+  message.textContent="Your selected area is no longer available. Please choose an active service area.";
+  document.getElementById("customerLocationPicker").scrollIntoView({behavior:"smooth",block:"center"});
+  return;
+ }
+ const selectedServiceValue=document.getElementById("serviceChoice").value;
+ const matchingService=services.find(service=>{
+  if(customerCoverageEnabled&&!isServiceAvailableInSelectedArea(service))return false;
+  const standard=service.name+" - ₹"+(Number(service.price)||0);
+  if(selectedServiceValue===standard)return true;
+  return (service.options||[]).some(option=>selectedServiceValue===service.name+" - "+option.name+" - ₹"+option.price);
+ });
+ if(!matchingService){
+  message.textContent=customerCoverageEnabled
+   ?"That service is not available in your selected area. Please choose another service."
+   :"Please select a valid service before booking.";
+  document.getElementById("serviceChoice").focus();
+  return;
+ }
+ const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:selectedServiceValue,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp(),...(customerCoverageEnabled?{serviceArea:[selectedArea.name,selectedArea.city,selectedArea.district].filter(Boolean).join(", ")}:{})};
  // Persist customer details at submission time as a reliable fallback to input events.
  try{localStorage.setItem(customerProfileKey,JSON.stringify({name:booking.name,phone:booking.phone,address:booking.address}));}catch(profileError){console.warn("Could not save customer details.",profileError);}
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
