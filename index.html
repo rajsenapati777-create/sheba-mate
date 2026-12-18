@@ -19,15 +19,29 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:10px;background:#b7c5dd;margin:3px}
 .dot.active{width:22px;background:#0756ce}
 .ticker{background:#ffe600;color:#171717;padding:13px 0;overflow:hidden;white-space:nowrap;border-radius:9px;font-weight:900;margin:10px 0}
+.ticker.rubyGlow{box-shadow:0 0 0 2px #e91e63,0 0 12px 4px #e91e63,0 0 22px 7px #ff8ab6;animation:tickerRubyPulse 1.8s ease-in-out infinite alternate}@keyframes tickerRubyPulse{from{filter:brightness(1);box-shadow:0 0 0 1px #c2185b,0 0 8px 2px #e91e63}to{filter:brightness(1.08);box-shadow:0 0 0 2px #f06292,0 0 16px 5px #ec407a,0 0 24px 8px #ff9fbd}}
 .ticker span{display:inline-block;padding-left:100%;animation:move 18s linear infinite}
 @keyframes move{to{transform:translateX(-100%)}}
 .categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.categoryBanner{margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 5px 16px #b9c9df;min-height:95px;height:95px;display:flex;align-items:stretch;background:linear-gradient(115deg,#102d59,#0757a8 58%,#e87524)}.categoryBanner[hidden]{display:none}.categoryBanner img{display:block;flex:0 0 42%;width:42%;height:95px;object-fit:cover}.categoryBannerCopy{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 10px;text-align:center;color:#fff;position:relative;overflow:hidden}.categoryBannerText{display:block;font-size:clamp(13px,3.8vw,17px);line-height:1.25;font-weight:900;letter-spacing:.1px;text-shadow:0 2px 8px #001b42a8;animation:categoryTextIn .65s ease both}.categoryBannerText::after{content:"";display:block;width:30px;height:3px;border-radius:5px;background:#ffd166;margin:7px auto 0;box-shadow:0 0 10px #ffd166aa}@keyframes categoryTextIn{from{opacity:0;transform:translateY(10px);filter:brightness(1.8)}to{opacity:1;transform:translateY(0);filter:brightness(1)}}
+.categoryBanner{position:relative;isolation:isolate}
+.categoryBannerEffects{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.categoryBannerLights{position:absolute;inset:0;border-radius:16px}
+.categoryBannerLights::before,.categoryBannerLights::after{content:"";position:absolute;pointer-events:none;animation:sideChuniTwinkle 1.15s ease-in-out infinite alternate}
+.categoryBannerLights::before{left:3px;right:3px;top:2px;bottom:2px;background:radial-gradient(circle,#fff8bd 0 2.6px,transparent 4.5px) left top/22px 7px repeat-x,radial-gradient(circle,#ffcf45 0 2.6px,transparent 4.5px) left bottom/22px 7px repeat-x;filter:drop-shadow(0 0 4px #ffdb55)}
+.categoryBannerLights::after{top:3px;bottom:3px;left:2px;right:2px;background:radial-gradient(circle,#ff5b69 0 2.5px,transparent 4.5px) left top/7px 20px repeat-y,radial-gradient(circle,#75e6ff 0 2.5px,transparent 4.5px) right top/7px 20px repeat-y;filter:drop-shadow(0 0 4px #fff)}
+.categoryBannerGarland{position:absolute;left:5px;right:5px;top:1px;height:23px;display:flex;align-items:flex-start;justify-content:space-around;white-space:nowrap;font-size:18px;line-height:22px;letter-spacing:1px;text-shadow:0 2px 4px #321b0b;transform-origin:50% 0;animation:garlandSway 3.8s ease-in-out infinite alternate}
+.categoryBanner[data-speed="slow"] .categoryBannerLights::before,.categoryBanner[data-speed="slow"] .categoryBannerLights::after{animation-duration:2s}
+.categoryBanner[data-speed="fast"] .categoryBannerLights::before,.categoryBanner[data-speed="fast"] .categoryBannerLights::after{animation-duration:.55s}
+.categoryBanner[data-speed="slow"] .categoryBannerGarland{animation-duration:5.5s}
+.categoryBanner[data-speed="fast"] .categoryBannerGarland{animation-duration:2s}
+@keyframes sideChuniTwinkle{0%{opacity:.25;filter:brightness(.75) drop-shadow(0 0 2px #fff)}50%{opacity:1;filter:brightness(1.8) drop-shadow(0 0 7px #ffe36e)}100%{opacity:.55;filter:brightness(1.1) drop-shadow(0 0 3px #fff)}}
+@keyframes garlandSway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
 .cat{background:white;text-align:center;padding:13px 4px;border-radius:15px;box-shadow:0 3px 10px #d4deef;font-weight:bold}
 .cat b{display:block;font-size:27px;margin-bottom:5px}
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 12px #d0d9e9}
 .card{cursor:pointer;transition:transform .15s ease}.card:active{transform:scale(.985)}
-.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f3f6ff;display:none;overflow:auto;padding:18px}.serviceDetail.open{display:block}.serviceDetailInner{max-width:620px;margin:0 auto;background:white;border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #17274725}.serviceDetailImage{height:240px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:72px}.serviceDetailImage img{width:100%;height:100%;object-fit:cover}.serviceDetailBody{padding:18px}.serviceDetailBody h2{margin:0 0 12px}.serviceDetailClose{display:block;margin:0 0 12px auto;background:#172b50;color:white;border:0;border-radius:20px;padding:10px 16px}
+.serviceDetail{position:fixed;inset:0;z-index:10000;background:#f3f6ff;display:none;overflow:auto;padding:18px}.serviceDetail.open{display:block}.serviceDetailInner{max-width:620px;margin:0 auto;background:white;border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #17274725}.serviceDetailImage{height:240px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden}.serviceDetailImage img{width:100%;height:100%;object-fit:cover}.detailSlideDots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}.detailSlideDot{width:7px;height:7px;border-radius:50%;background:#ffffff88;border:1px solid #fff}.detailSlideDot.active{width:19px;border-radius:9px;background:#fff}.serviceInfoPanels{display:grid;gap:10px;margin:16px 0}.serviceInfoPanel{background:#f7f9fd;border:1px solid #e1e8f2;border-radius:12px;padding:12px}.serviceInfoPanel h3{margin:0 0 9px;font-size:15px;color:#173b70}.serviceInfoLine{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:14px;line-height:1.4;color:#40516b}.serviceInfoIcon{font-weight:900;flex:none}.serviceInfoIcon.covered{color:#16834a}.serviceInfoIcon.not-covered{color:#c0392b}.serviceDetailBody{padding:18px}.serviceDetailBody h2{margin:0 0 12px}.serviceDetailClose{display:block;margin:0 0 12px auto;background:#172b50;color:white;border:0;border-radius:20px;padding:10px 16px}
 .servicePic{height:125px;background:#e8effb;display:flex;align-items:center;justify-content:center;font-size:53px}
 .servicePic img{width:100%;height:100%;object-fit:cover}
 .info{padding:11px}
@@ -35,8 +49,10 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .description{font-size:13px;line-height:1.45;color:#52627c;min-height:38px;margin:0 0 10px}
 .price{background:#fff0a0;border-radius:20px;padding:7px 10px;font-weight:bold}
 .add{float:right;border:0;background:#0757ce;color:white;border-radius:50%;width:34px;height:34px;font-size:22px}
+.promoPosterSection{grid-column:1/-1;width:min(100%,600px);margin:12px auto 8px;overflow:hidden}.promoPosterHeading{margin:0 0 12px;color:#0745a9;font-size:20px;font-weight:900}.promoPosterHint{margin:-5px 0 13px;color:#71809a;font-size:12px}.promoPosterViewport{width:100%;padding:0 8%;box-sizing:border-box;overflow-x:auto;display:flex;scroll-snap-type:x mandatory;scroll-padding-inline:8%;scroll-behavior:smooth;gap:12px;border-radius:22px;scrollbar-width:none}.promoPosterViewport::-webkit-scrollbar{display:none}.promoPosterSlide{flex:0 0 84%;min-width:84%;scroll-snap-align:center;display:flex;justify-content:center}.promoPosterButton{position:relative;display:block;width:min(100%,430px);height:min(125vw,540px);min-height:390px;max-height:540px;padding:0;border:0;border-radius:22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(145deg,#092b63,#0878c9 55%,#f18a2b);box-shadow:0 12px 28px #102b502b}.promoPosterPhoto,.promoPosterFallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.promoPosterFallback{display:grid;place-items:center;font-size:112px;background:linear-gradient(145deg,#082b63,#0878c9 58%,#e87524)}.promoPosterShade{position:absolute;inset:0;background:linear-gradient(180deg,#071a3510 15%,#071a3555 48%,#06162fee 100%)}.promoPosterCopy{position:absolute;inset:auto 0 0;padding:28px 24px 30px}.promoPosterEyebrow{display:inline-block;padding:7px 12px;border:1px solid #ffffff88;border-radius:30px;background:#ffffff20;font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}.promoPosterCopy h3{margin:15px 0 8px;color:#fff;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:900}.promoPosterCopy p{margin:0 0 19px;color:#fff;font-size:14px;line-height:1.45;font-weight:600;max-width:290px}.promoPosterCta{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:30px;background:#fff;color:#102d59;font-size:13px;font-weight:900}.promoPosterDots{display:flex;justify-content:center;gap:8px;padding:13px 0 2px}.promoPosterDot{width:8px;height:8px;padding:0;border:0;border-radius:20px;background:#bdc9d9}.promoPosterDot.active{width:24px;background:#0757ce}@media(min-width:650px){.promoPosterButton{height:540px}}
+.notificationBell{position:absolute;right:14px;top:12px;border:1px solid #ffffff70;background:#ffffff20;color:#fff;border-radius:24px;padding:8px 11px;font-size:18px;cursor:pointer}.notificationBell .notificationCount{display:none;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#ffcf33;color:#15223b;font-size:10px;font-weight:900;vertical-align:top}.notificationInbox{position:fixed;inset:0;z-index:20000;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px}.notificationInbox.open{display:flex}.notificationPanel{width:100%;max-width:560px;max-height:82vh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:18px;box-shadow:0 12px 40px #0004}.notificationPanelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-18px;background:#fff;padding:4px 0 12px;z-index:1}.notificationPanelHead h2{margin:0;color:#123d80}.notificationClose{border:0;border-radius:30px;padding:8px 12px;background:#edf2fa;color:#1b3154;font-weight:800}.notificationCard{border:1px solid #e4eaf3;border-radius:14px;padding:12px;margin:10px 0;background:#fbfcff}.notificationCard.unread{border-color:#82aef0;background:#f2f7ff}.notificationCard img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:9px}.notificationCard h3{margin:0 0 6px;color:#183b70;font-size:16px}.notificationCard p{margin:0;color:#526078;font-size:14px;line-height:1.45;white-space:pre-wrap}.notificationCard small{display:block;margin-top:8px;color:#8792a4}
 .ad{margin-top:23px;border-radius:17px;overflow:hidden;background:linear-gradient(110deg,#ffdc00,#0753bd);color:white;text-align:center;font-size:22px;font-weight:900;min-height:115px;display:flex;align-items:center;justify-content:center}
-.ad img{width:100%;max-height:190px;object-fit:cover;display:block}
+.motionBannerSection{width:100%;margin:12px auto 10px;overflow:hidden}.motionBannerHeading{margin:0 0 10px;color:#173b70;font-size:19px;font-weight:900}.motionBannerViewport{display:flex;gap:11px;overflow-x:auto;padding:2px 7% 9px;scroll-snap-type:x mandatory;scroll-padding-inline:7%;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.motionBannerViewport::-webkit-scrollbar{display:none}.motionBannerSlide{position:relative;flex:0 0 86%;min-width:86%;height:148px;overflow:hidden;border-radius:17px;scroll-snap-align:center;background:linear-gradient(115deg,#08285d,#0876bd 62%,#e9782b);box-shadow:0 7px 18px #102b5022}.motionBannerSlide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.motionBannerLink{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:transparent;cursor:pointer}.motionBannerSlide:before{content:"";position:absolute;z-index:1;inset:-70% -30%;background:linear-gradient(110deg,transparent 42%,#ffffff48 50%,transparent 58%);transform:translateX(-65%) rotate(10deg);animation:motionBannerShine 5s ease-in-out infinite;pointer-events:none}.motionBannerSlide:after{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#061c45a8,transparent 78%);pointer-events:none}@keyframes motionBannerShine{0%,30%{transform:translateX(-70%) rotate(10deg)}75%,100%{transform:translateX(70%) rotate(10deg)}}@media(prefers-reduced-motion:reduce){.motionBannerSlide:before{animation:none}}.ad img{width:100%;max-height:190px;object-fit:cover;display:block}
 .appAd{margin:20px 0;background:linear-gradient(120deg,#062d83,#0878ed);color:white;padding:22px 12px;border-radius:18px;text-align:center}
 .appAd img{width:100%;max-height:170px;object-fit:cover;border-radius:12px}
 .appAd h2{color:white;margin:7px}
@@ -47,7 +63,6 @@ button{cursor:pointer}
 .primary{background:#0755c9;color:white;border:0;border-radius:10px;padding:13px;width:100%;font-weight:bold}
 .support{width:100%;background:#08a64b;color:white;padding:14px;border:0;border-radius:30px;margin:17px 0;font-weight:bold;font-size:16px}
 .nav{position:sticky;bottom:0;background:white;display:flex;justify-content:space-around;padding:12px 2px;box-shadow:0 -3px 12px #cbd5e6;z-index:4}
-.notificationBell{position:absolute;right:15px;top:14px;border:1px solid #ffffff66;background:#ffffff20;color:#fff;border-radius:30px;padding:9px 12px;font-size:19px;cursor:pointer}.notificationBell .notificationCount{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#ffcf33;color:#15223b;font-size:10px;font-weight:900;vertical-align:top}.notificationInbox{position:fixed;inset:0;z-index:20000;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px}.notificationInbox.open{display:flex}.notificationPanel{width:100%;max-width:560px;max-height:82vh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:18px;box-shadow:0 12px 40px #0004}.notificationPanelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-18px;background:#fff;padding:4px 0 12px;z-index:1}.notificationPanelHead h2{margin:0;color:#123d80}.notificationClose{border:0;border-radius:30px;padding:8px 12px;background:#edf2fa;color:#1b3154;font-weight:800}.notificationCard{border:1px solid #e4eaf3;border-radius:14px;padding:12px;margin:10px 0;background:#fbfcff}.notificationCard.unread{border-color:#82aef0;background:#f2f7ff}.notificationCard img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:9px}.notificationCard h3{margin:0 0 6px;color:#183b70;font-size:16px}.notificationCard p{margin:0;color:#526078;font-size:14px;line-height:1.45;white-space:pre-wrap}.notificationCard small{display:block;margin-top:8px;color:#8792a4}
 .nav span{text-align:center;font-size:12px;color:#16458d;font-weight:bold;cursor:pointer}
 .orderCard{border:1px solid #d6dfed;border-radius:12px;padding:12px;margin:10px 0}
 .status{display:inline-block;background:#fff0a0;padding:5px 9px;border-radius:15px;font-size:12px;font-weight:bold;margin-top:7px}
@@ -92,6 +107,7 @@ button{cursor:pointer}
   </div>
 </div>
 <header id="logo">
+<button id="notificationBell" class="notificationBell" type="button" aria-label="Open notifications">🔔 <span id="notificationCount" class="notificationCount">0</span></button>
 <h1 class="headerBrandTitle"><span class="headerIconWrap"><svg class="shebaHouseIcon" viewBox="0 0 88 72" role="img" aria-label="ShebaMate S M monogram with simple traditional broom" xmlns="http://www.w3.org/2000/svg">
 <path d="M31 12C25 7 15 7 9 12C2 18 6 26 16 29L25 32C35 35 35 43 27 49C19 55 9 52 4 46" fill="none" stroke="#FF9933" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M36 51V15L49 34L62 15V51" fill="none" stroke="#000000" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -100,7 +116,6 @@ button{cursor:pointer}
 <path d="M55 48 49 59M60 49 54 63M65 51 59 65M68 53 64 63" fill="none" stroke="#fff1d2" stroke-width="1.4" stroke-linecap="round"/>
 </svg></span><span><span class="brandSheba">Sheba</span><span class="brandMate">Mate</span></span></h1>
 <small>YOUR HOME SERVICE PARTNER</small>
-<button id="notificationBell" class="notificationBell" type="button" aria-label="Open notifications">🔔 <span id="notificationCount" class="notificationCount" style="display:none">0</span></button>
 </header>
 <main>
 <div class="banner" id="topBanner"></div>
@@ -116,6 +131,12 @@ button{cursor:pointer}
 <button type="button" class="cat" onclick="filterCategory('other')"><b>🌴</b>Other</button>
 </div>
 <div class="categoryBanner" id="categoryBanner" hidden></div>
+<div id="featuredBannerMount"></div>
+<section id="customerLocationPicker" class="item" hidden style="margin:14px 0;padding:14px;background:#fff;border-radius:14px">
+<strong>📍 Select Your Service Area</strong>
+<p id="customerLocationHint">Choose your area to see available services.</p>
+<select id="customerServiceArea"><option value="">Select your area</option></select>
+</section>
 <h2 id="servicesHeading">Our Services</h2>
 <div class="services" id="services"></div>
 <div id="serviceDetail" class="serviceDetail" role="dialog" aria-modal="true" aria-label="Service details"><div class="serviceDetailInner"><div class="serviceDetailBody"><button type="button" class="serviceDetailClose" onclick="closeServiceDetails()">✕ Close</button><div id="serviceDetailContent"></div></div></div></div>
@@ -141,6 +162,7 @@ button{cursor:pointer}
 <input id="ordersReference" type="text" placeholder="Booking Reference ID" autocomplete="off">
 <button class="primary" onclick="showMyOrders()">Track My Order</button>
 <div id="myOrdersList"></div>
+<div id="myOrderStatusResult" aria-live="polite"></div>
 <p class="note">For privacy, track an order using its unique Booking Reference ID. Only order status is shown here.</p>
 </section>
 <section class="appAd" id="appBanner">
@@ -149,6 +171,7 @@ button{cursor:pointer}
 <div>Trusted Home Services at Your Fingertips</div>
 </section>
 </main>
+<div id="notificationInbox" class="notificationInbox" role="dialog" aria-modal="true" aria-label="Notifications"><div class="notificationPanel"><div class="notificationPanelHead"><h2>🔔 Notifications</h2><button id="notificationClose" class="notificationClose" type="button">Close ✕</button></div><div id="notificationList">Loading notifications...</div></div></div>
 <div class="nav">
 <span onclick="goTo('logo')">🏠<br>Home</span>
 <span onclick="goTo('services')">▦<br>Services</span>
@@ -156,7 +179,6 @@ button{cursor:pointer}
 <span onclick="goTo('myOrders')">📋<br>My Orders</span>
 <span onclick="support()">🟢<br>Support</span>
 </div>
-<div id="notificationInbox" class="notificationInbox" role="dialog" aria-modal="true" aria-label="Notifications"><div class="notificationPanel"><div class="notificationPanelHead"><h2>🔔 Notifications</h2><button id="notificationClose" class="notificationClose" type="button">Close ✕</button></div><div id="notificationList">Loading notifications...</div></div></div>
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -173,20 +195,16 @@ const firebaseConfig = {
 try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
+  startCustomerLocationListeners(db);
   window.shebaMateFirebase = { app, db, addDoc, collection, serverTimestamp, doc, getDoc };
-  onSnapshot(collection(db, "notifications"), (snapshot) => {
-    const now = Date.now();
-    const items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(item => item.enabled !== false && (!item.expiryAt || Number(item.expiryAt) >= now))
-      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-    window.dispatchEvent(new CustomEvent("shebaMateNotificationsLoaded", { detail: items }));
-  }, error => console.error("ShebaMate notifications listener failed", error));
   window.shebaMateFirebaseStatus = "connecting";
   onSnapshot(collection(db, "banners"), (bannerSnapshot) => {
     const top = bannerSnapshot.docs.map(d => ({ id: d.id, ...d.data() }))
       .filter(b => b.position === "top" && b.image)
       .sort((x, y) => (Number(x.order) || 0) - (Number(y.order) || 0)).slice(0, 4);
+    featuredServiceBanners = top.filter(b => b.serviceId).slice(0, 4);
     if (top.length) banners = top.map(b => ({ title: "", image: b.image }));
+    renderMotionBannerSlider();
     const bottom = bannerSnapshot.docs.find(d => d.id === "bottom");
     if (bottom && bottom.data().image) adImage = bottom.data().image;
     const category = bannerSnapshot.docs.find(d => d.id === "category");
@@ -195,12 +213,32 @@ try {
     categoryBannerMessages = Array.isArray(savedMessages) && savedMessages.some(message => typeof message === "string" && message.trim())
       ? savedMessages.filter(message => typeof message === "string" && message.trim()).slice(0, 4)
       : defaultCategoryBannerMessages.slice();
+    const savedEffects = category?.data().effects || {};
+    categoryBannerEffects = { lights: savedEffects.lights !== false, flowers: savedEffects.flowers !== false, speed: ["slow","normal","fast"].includes(savedEffects.speed) ? savedEffects.speed : "normal" };
     categoryBannerTextIndex = 0;
     renderBanners();
     renderAds();
     renderCategoryBanner();
   }, (error) => console.error("ShebaMate banner listener failed", error));
 
+  onSnapshot(collection(db, "promoPosters"), (posterSnapshot) => {
+    promoPosters = posterSnapshot.docs.map(d => ({ id:d.id, ...d.data() }))
+      .filter(p => p.enabled !== false && p.imageUrl && p.serviceId &&
+        (String(p.imageUrl).startsWith("data:image/") || /^https?:\/\//i.test(String(p.imageUrl))))
+      .sort((x,y) => (Number(x.order)||0) - (Number(y.order)||0)).slice(0,5);
+    renderServices();
+  }, error => console.error("ShebaMate promotional posters listener failed", error));
+  onSnapshot(doc(db,"banners","tickerGlow"), glowDoc => {
+    const ticker=document.querySelector(".ticker");
+    if(ticker)ticker.classList.toggle("rubyGlow",!glowDoc.exists()||glowDoc.data().enabled!==false);
+  }, error => console.error("Ticker glow setting listener failed",error));
+  onSnapshot(collection(db,"notifications"), snapshot => {
+    const now=Date.now();
+    const items=snapshot.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(item=>item.enabled!==false&&(!item.expiryAt||Number(item.expiryAt)>=now))
+      .sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
+    window.dispatchEvent(new CustomEvent("shebaMateNotificationsLoaded",{detail:items}));
+  },error=>console.error("ShebaMate notifications listener failed",error));
   onSnapshot(collection(db, "categories"), (categorySnapshot) => {
     const categories = categorySnapshot.docs.map(d => ({ key: d.id, name: d.data().name || d.id, enabled: d.data().enabled !== false, order: Number(d.data().order) || 0 })).filter(category => category.enabled).sort((x, y) => x.order - y.order);
     window.dispatchEvent(new CustomEvent("shebaMateCategoriesLoaded", { detail: categories }));
@@ -220,6 +258,9 @@ try {
         icon: service.icon || "🧹",
         image: service.image || "",
         description: service.description || "Service details will be confirmed during booking.",
+        serviceImages: Array.isArray(service.serviceImages) ? service.serviceImages.slice(0, 3).filter(photo => typeof photo === "string" && (photo.startsWith("data:image/") || /^https?:\/\//i.test(photo))) : [],
+        covered: Array.isArray(service.covered) ? service.covered.filter(item => typeof item === "string" && item.trim()).slice(0, 20) : [],
+        notCovered: Array.isArray(service.notCovered) ? service.notCovered.filter(item => typeof item === "string" && item.trim()).slice(0, 20) : [],
         options: Array.isArray(service.options) ? service.options.slice(0, 3).filter(option => option && String(option.name || "").trim() && Number.isFinite(Number(option.price)) && Number(option.price) >= 0).map(option => ({ name: String(option.name).trim(), price: Number(option.price) })) : []
       }));
     window.shebaMateFirebaseStatus = "connected";
@@ -254,33 +295,6 @@ try {
   window.setTimeout(()=>{screen.style.display="none";},600);
  });
 })();
-let customerNotifications=[];
-function getReadNotificationIds(){try{return JSON.parse(localStorage.getItem("sm2_read_notifications")||"[]")}catch(e){return[]}}
-function renderCustomerNotifications(){
- const list=document.getElementById("notificationList"),count=document.getElementById("notificationCount");
- if(!list||!count)return;
- const readIds=getReadNotificationIds();
- const unread=customerNotifications.filter(item=>!readIds.includes(item.id)).length;
- count.textContent=unread>99?"99+":String(unread);count.style.display=unread?"inline-grid":"none";
- list.innerHTML="";
- if(!customerNotifications.length){list.textContent="No new notifications right now.";return;}
- customerNotifications.forEach(item=>{
-  const card=document.createElement("article");card.className="notificationCard"+(readIds.includes(item.id)?"":" unread");
-  if(item.image){const image=document.createElement("img");image.src=item.image;image.alt="";image.loading="lazy";card.appendChild(image);}
-  if(item.title){const title=document.createElement("h3");title.textContent=item.title;card.appendChild(title);}
-  if(item.message){const message=document.createElement("p");message.textContent=item.message;card.appendChild(message);}
-  const date=document.createElement("small");date.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Sheba Mate";card.appendChild(date);list.appendChild(card);
- });
-}
-window.addEventListener("shebaMateNotificationsLoaded",event=>{customerNotifications=Array.isArray(event.detail)?event.detail:[];renderCustomerNotifications();});
-document.getElementById("notificationBell").addEventListener("click",()=>{
- document.getElementById("notificationInbox").classList.add("open");
- const ids=customerNotifications.map(item=>item.id);
- try{localStorage.setItem("sm2_read_notifications",JSON.stringify([...new Set([...getReadNotificationIds(),...ids])].slice(-300)));}catch(e){}
- renderCustomerNotifications();
-});
-document.getElementById("notificationClose").addEventListener("click",()=>document.getElementById("notificationInbox").classList.remove("open"));
-document.getElementById("notificationInbox").addEventListener("click",event=>{if(event.target.id==="notificationInbox")event.currentTarget.classList.remove("open");});
 const defaultServices=[
 {name:"Home Cleaning",price:250,icon:"🏠",description:"Professional home cleaning service. Details can be confirmed during booking."},
 {name:"Bathroom Cleaning",price:250,icon:"🛁",description:"Bathroom cleaning service to help keep your bathroom fresh and clean."},
@@ -299,6 +313,7 @@ window.addEventListener("shebaMateServicesLoaded", (event) => {
   services = event.detail;
   renderServices();
   renderBanners();
+  renderMotionBannerSlider();
   // Refresh saved-order photos when Firebase service photos finish loading.
   renderSavedBookingIds();
 });
@@ -310,9 +325,12 @@ let banners=load("sm2_banners",[
 {title:"Quality Service at Your Doorstep",image:""}
 ]).slice(0,4);
 let adImage=localStorage.getItem("sm2_ad")||"";
+let featuredServiceBanners=[];
+let promoPosters=[];
 let categoryBannerImage="";
 const defaultCategoryBannerMessages=["Home care, made easy","Trusted service at your doorstep","Book your service today","Quality care for every home"];
 let categoryBannerMessages=defaultCategoryBannerMessages.slice();
+let categoryBannerEffects={lights:true,flowers:true,speed:"normal"};
 let appImage=localStorage.getItem("sm2_appad")||"";
 let supportNumber=localStorage.getItem("sm2_support")||"918910952519";
 let ticker=localStorage.getItem("sm2_ticker")||"✨ Welcome to ShebaMate | Book Your Home Service Today | Quality Service at Your Doorstep ✨";
@@ -347,6 +365,64 @@ window.addEventListener("shebaMateCategoriesLoaded", event => {
  const active = categories.find(category => category.key === activeCategory);
  document.getElementById("servicesHeading").textContent = active ? active.name + " Services" : "Our Services";
 });
+
+let customerCoverageEnabled=false, customerCoverageLoaded=false, customerAreasLoaded=false, customerCoverageError=false, customerAreasError=false, customerServiceAreas=[], selectedCustomerAreaId="";
+function isServiceAvailableInSelectedArea(service){
+ if(!customerCoverageLoaded||customerCoverageError)return false;
+ if(!customerCoverageEnabled)return true;
+ if(!customerAreasLoaded||customerAreasError)return false;
+ const area=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
+ return !!area&&Array.isArray(area.serviceIds)&&area.serviceIds.includes(service.id);
+}
+function updateCustomerAreaUI(){
+ const picker=document.getElementById("customerLocationPicker"),select=document.getElementById("customerServiceArea"),hint=document.getElementById("customerLocationHint");
+ if(!picker||!select)return;
+ if(customerCoverageError||(customerCoverageEnabled&&customerAreasError)){
+  picker.hidden=false;select.disabled=true;
+  hint.textContent=customerCoverageError?"Could not verify service availability. Services are temporarily hidden; please try again.":"Could not load service areas. Please try again.";
+  renderServices();return;
+ }
+ if(!customerCoverageLoaded||(customerCoverageEnabled&&!customerAreasLoaded)){
+  picker.hidden=false;select.disabled=true;
+  hint.textContent="Checking service availability. Please wait…";
+  renderServices();return;
+ }
+ select.disabled=false;
+ picker.hidden=!customerCoverageEnabled;
+ if(!customerCoverageEnabled){selectedCustomerAreaId="";renderServices();return;}
+ const available=customerServiceAreas.filter(x=>x.enabled!==false);
+ select.innerHTML='<option value="">Select your area</option>'+available.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML([x.name,x.city,x.district].filter(Boolean).join(", "))+(x.pinCode?" - "+escapeHTML(x.pinCode):"")+'</option>').join("");
+ if(available.some(x=>x.id===selectedCustomerAreaId))select.value=selectedCustomerAreaId;else selectedCustomerAreaId="";
+ hint.textContent=selectedCustomerAreaId?"Showing services available in your selected area.":"Please select your area to see available services.";
+ renderServices();
+}
+document.getElementById("customerServiceArea").addEventListener("change",event=>{
+ selectedCustomerAreaId=event.target.value;
+ try{localStorage.setItem("sm2_selected_service_area",selectedCustomerAreaId);}catch(e){}
+ updateCustomerAreaUI();
+});
+function startCustomerLocationListeners(db){
+ onSnapshot(doc(db,"settings","serviceCoverage"),snap=>{
+  customerCoverageEnabled=snap.exists()&&snap.data().enabled===true;
+  customerCoverageLoaded=true;customerCoverageError=false;
+  updateCustomerAreaUI();
+ },error=>{
+  console.error("Service coverage setting unavailable",error);
+  customerCoverageLoaded=false;customerCoverageError=true;
+  updateCustomerAreaUI();
+ });
+ onSnapshot(collection(db,"serviceAreas"),snap=>{
+  customerServiceAreas=snap.docs.map(d=>({id:d.id,...d.data()}));
+  customerAreasLoaded=true;customerAreasError=false;
+  try{selectedCustomerAreaId=localStorage.getItem("sm2_selected_service_area")||"";}catch(e){}
+  updateCustomerAreaUI();
+ },error=>{
+  console.error("Service areas unavailable",error);
+  customerServiceAreas=[];selectedCustomerAreaId="";customerAreasLoaded=false;customerAreasError=true;
+  updateCustomerAreaUI();
+ });
+}
+
 function normalizeCategoryValue(value){
   return String(value || "").trim().toLowerCase()
     .replace(/&/g, "and")
@@ -354,12 +430,15 @@ function normalizeCategoryValue(value){
     .trim();
 }
 function getFilteredServices(){
-  if (!activeCategory) return services.map((service, index) => ({ service, index }));
+  if(!customerCoverageLoaded)return [];
+  if(customerCoverageEnabled&&!selectedCustomerAreaId)return [];
+  const areaFiltered=services.map((service,index)=>({service,index})).filter(({service})=>isServiceAvailableInSelectedArea(service));
+  if (!activeCategory) return areaFiltered;
   const selected = categories.find(category => category.key === activeCategory);
   if (!selected) return [];
   const selectedName = normalizeCategoryValue(selected.name);
   const selectedKey = normalizeCategoryValue(selected.key);
-  return services.map((service, index) => ({ service, index })).filter(({ service }) => {
+  return areaFiltered.filter(({ service }) => {
     if (service.categoryKey) return service.categoryKey === activeCategory;
     const legacyCategory = normalizeCategoryValue(service.category);
     return !!legacyCategory && (legacyCategory === selectedName || legacyCategory === selectedKey);
@@ -385,22 +464,42 @@ document.getElementById("categoryButtons").addEventListener("click",event=>{
   if(button) filterCategory(button.dataset.categoryKey);
  });
  renderCategoryButtons();
+function getPromoPosterTargets(){
+ return promoPosters.filter(p=>p.enabled!==false).map(p=>{
+  const index=services.findIndex(s=>s.id===p.serviceId);if(index<0)return null;
+  return {...p,serviceIndex:index,title:p.title||services[index].name,eyebrow:p.eyebrow||"SHEBAMATE SERVICE",
+   message:p.message||"Book this service today.",image:p.imageUrl||"",icon:services[index].icon||"✨"};
+ }).filter(Boolean).slice(0,5);
+}
+function renderPromoPosterCarousel(){
+ const posters=getPromoPosterTargets();if(!posters.length)return "";
+ const slides=posters.map(p=>'<div class="promoPosterSlide"><button type="button" class="promoPosterButton" data-promo-service="'+p.serviceIndex+'" aria-label="Open '+escapeHTML(p.title)+' details">'+
+ (p.image?'<img class="promoPosterPhoto" src="'+escapeHTML(p.image)+'" alt="" loading="lazy">':'<div class="promoPosterFallback">'+escapeHTML(p.icon)+'</div>')+
+ '<span class="promoPosterShade"></span><span class="promoPosterCopy"><span class="promoPosterEyebrow">'+escapeHTML(p.eyebrow)+'</span><h3>'+escapeHTML(p.title)+'</h3><p>'+escapeHTML(p.message)+'</p><span class="promoPosterCta">Explore Service →</span></span></button></div>').join("");
+ const dots=posters.map((p,i)=>'<button type="button" class="promoPosterDot'+(i===0?' active':'')+'" data-promo-dot="'+i+'" aria-label="Show poster '+(i+1)+'"></button>').join("");
+ return '<section class="promoPosterSection" aria-label="Explore our services"><h2 class="promoPosterHeading">Explore Our Services</h2><p class="promoPosterHint">Swipe to see more offers</p><div class="promoPosterViewport" id="promoPosterViewport">'+slides+'</div><div class="promoPosterDots">'+dots+'</div></section>';
+}
 function renderServices(){
  const container=document.getElementById("services");
  const visible=getFilteredServices();
- if(activeCategory&&!visible.length){
+ if(customerCoverageEnabled&&!selectedCustomerAreaId){container.innerHTML='<p class="empty">Please select your service area above to view available services.</p>';
+ }else if(activeCategory&&!visible.length){
   container.innerHTML='<p class="empty">No services in this category yet.</p>';
  }else{
-  container.innerHTML=visible.map(({service:s,index:i})=>`
+  container.innerHTML=visible.map(({service:s,index:i},position)=>{
+   const card=`
     <div class="card" role="button" tabindex="0" data-service-index="${i}">
      <div class="servicePic">${s.image?`<img src="${s.image}" alt="">`:escapeHTML(s.icon||"🧹")}</div>
      <div class="info"><h3>${escapeHTML(s.name)}</h3><p class="description">${escapeHTML(s.description)}</p>
      <span class="price">₹${Number(s.price)||0}</span>
      <button class="add" type="button" onclick="event.stopPropagation();chooseService(${i})" aria-label="Book ${escapeHTML(s.name)}">+</button></div>
-    </div>`).join("");
+    </div>`;
+   return card+(!activeCategory&&position===7?renderPromoPosterCarousel():"");
+  }).join("");
  }
+ const selectableServices=services.filter(s=>isServiceAvailableInSelectedArea(s));
  document.getElementById("serviceChoice").innerHTML=
- '<option value="">Select Service</option>'+services.map((s,i)=>{
+ '<option value="">Select Service</option>'+selectableServices.map((s)=>{
    const basePrice=Number(s.price)||0;
    const baseValue=s.name+" - ₹"+basePrice;
    return '<option value="'+escapeHTML(baseValue)+'">'+escapeHTML(baseValue)+'</option>'+
@@ -412,6 +511,8 @@ function renderServices(){
 }
 let currentDetailServiceIndex=-1;
 let currentDetailOptionIndex=-1;
+let serviceDetailSlideTimer=null;
+let serviceDetailSlideIndex=0;
 function updateDetailOption(){
  const s=services[currentDetailServiceIndex];
  if(!s)return;
@@ -441,20 +542,43 @@ function openServiceDetails(index){
   s.options.map((option,i)=>'<option value="'+i+'">'+escapeHTML(option.name)+' · ₹'+option.price+'</option>').join("")+'</select>':'';
  const content=document.getElementById("serviceDetailContent");
  content.innerHTML=`
-  <div class="serviceDetailImage">${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)}">`:escapeHTML(s.icon||"🧹")}</div>
+  <div class="serviceDetailImage" id="serviceDetailHero">${(Array.isArray(s.serviceImages)&&s.serviceImages.length?s.serviceImages:(s.image?[s.image]:[])).length?'<img src="'+(Array.isArray(s.serviceImages)&&s.serviceImages.length?s.serviceImages[0]:s.image)+'" alt="'+escapeHTML(s.name)+'">':escapeHTML(s.icon||"🧹")}</div>
   <h2>${escapeHTML(s.name)}</h2>
   <p class="description" style="min-height:0;font-size:15px">${escapeHTML(s.description||"Service details will be confirmed during booking.")}</p>
   ${optionsMarkup}
   <p class="price">Price: ₹<span id="detailPrice">${Number(s.price)||0}</span>${s.pricingType&&s.pricingType!=="Fixed Price"?" · "+escapeHTML(s.pricingType):""}</p>
-  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails();setTimeout(()=>document.getElementById('booking')?.scrollIntoView({behavior:'smooth',block:'start'}),120)">Book This Service</button>`;
+  <button type="button" class="primary" onclick="chooseService(${index},currentDetailOptionIndex);closeServiceDetails();setTimeout(()=>document.getElementById('booking')?.scrollIntoView({behavior:'smooth',block:'start'}),120)">Book This Service</button>
+  <div class="serviceInfoPanels">
+   ${(Array.isArray(s.covered)&&s.covered.length)?'<section class="serviceInfoPanel"><h3>What is covered</h3>'+s.covered.map(item=>'<div class="serviceInfoLine"><span class="serviceInfoIcon covered">✓</span><span>'+escapeHTML(item)+'</span></div>').join("")+'</section>':""}
+   ${(Array.isArray(s.notCovered)&&s.notCovered.length)?'<section class="serviceInfoPanel"><h3>What isn’t covered</h3>'+s.notCovered.map(item=>'<div class="serviceInfoLine"><span class="serviceInfoIcon not-covered">×</span><span>'+escapeHTML(item)+'</span></div>').join("")+'</section>':""}</div>`;
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.add("open");
  detailScreen.style.display="block";
  detailScreen.scrollTop=0;
+ startServiceDetailSlideshow(s);
  document.body.style.overflow="hidden";
+}
+function startServiceDetailSlideshow(service){
+ if(serviceDetailSlideTimer){clearInterval(serviceDetailSlideTimer);serviceDetailSlideTimer=null;}
+ serviceDetailSlideIndex=0;
+ const photos=(Array.isArray(service.serviceImages)?service.serviceImages:[]).filter(photo=>typeof photo==="string"&&(photo.startsWith("data:image/")||/^https?:\/\//i.test(photo))).slice(0,3);
+ if(!photos.length&&service.image)photos.push(service.image);
+ const hero=document.getElementById("serviceDetailHero");
+ if(!hero||photos.length<2)return;
+ const img=hero.querySelector("img");
+ if(!img)return;
+ const dots=document.createElement("div");dots.className="detailSlideDots";
+ photos.forEach((photo,index)=>{const dot=document.createElement("span");dot.className="detailSlideDot"+(index===0?" active":"");dots.appendChild(dot);});
+ hero.appendChild(dots);
+ serviceDetailSlideTimer=setInterval(()=>{
+  serviceDetailSlideIndex=(serviceDetailSlideIndex+1)%photos.length;
+  img.src=photos[serviceDetailSlideIndex];
+  dots.querySelectorAll(".detailSlideDot").forEach((dot,index)=>dot.classList.toggle("active",index===serviceDetailSlideIndex));
+ },2800);
 }
 window.updateDetailOption=updateDetailOption;
 function closeServiceDetails(){
+ if(serviceDetailSlideTimer){clearInterval(serviceDetailSlideTimer);serviceDetailSlideTimer=null;}
  const detailScreen=document.getElementById("serviceDetail");
  detailScreen.classList.remove("open");
  detailScreen.style.display="none";
@@ -464,10 +588,13 @@ window.openServiceDetails=openServiceDetails;
 window.closeServiceDetails=closeServiceDetails;
 const servicesContainer=document.getElementById("services");
 servicesContainer.addEventListener("click",event=>{
- const addButton=event.target.closest(".add");
- if(addButton)return;
+ const poster=event.target.closest("[data-promo-service]");
+ if(poster){openServiceDetails(Number(poster.dataset.promoService));return;}
+ const dot=event.target.closest("[data-promo-dot]");
+ if(dot){const slide=document.getElementById("promoPosterViewport")?.children[Number(dot.dataset.promoDot)];if(slide)slide.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return;}
+ const addButton=event.target.closest(".add");if(addButton)return;
  const card=event.target.closest("[data-service-index]");
- if(card) openServiceDetails(Number(card.dataset.serviceIndex));
+ if(card)openServiceDetails(Number(card.dataset.serviceIndex));
 });
 servicesContainer.addEventListener("keydown",event=>{
  if(event.key!=="Enter"&&event.key!==" ")return;
@@ -476,11 +603,43 @@ servicesContainer.addEventListener("keydown",event=>{
 });
 renderServices();
 let categoryBannerTextIndex=0;
+function renderMotionBannerSlider(){
+ const mount=document.getElementById("featuredBannerMount");
+ if(!mount)return;
+ const items=featuredServiceBanners.filter(b=>services.some(s=>s.id===b.serviceId));
+ if(!items.length){mount.innerHTML="";return;}
+ const slides=items.map((banner,index)=>{
+  const serviceIndex=services.findIndex(service=>service.id===banner.serviceId);
+  return '<div class="motionBannerSlide">'+(banner.image?'<img src="'+escapeHTML(banner.image)+'" alt="" loading="'+(index===0?'eager':'lazy')+'">':'')+'<button type="button" class="motionBannerLink" data-featured-service="'+serviceIndex+'" aria-label="Open linked service"></button></div>';
+ }).join("");
+ mount.innerHTML='<section class="motionBannerSection" aria-label="Popular Services"><h2 class="motionBannerHeading">Popular Services</h2><div class="motionBannerViewport" id="motionBannerViewport">'+slides+'</div></section>';
+ const viewport=document.getElementById("motionBannerViewport");
+ if(viewport&&!viewport.dataset.swipeReady){
+  viewport.dataset.swipeReady="true";
+  let timer=null;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
+  const start=()=>{stop();timer=setInterval(()=>{
+   const slide=viewport.querySelector(".motionBannerSlide");
+   if(!slide||viewport.scrollWidth<=viewport.clientWidth)return;
+   const step=slide.getBoundingClientRect().width+11,max=viewport.scrollWidth-viewport.clientWidth;
+   viewport.scrollTo({left:viewport.scrollLeft+step>=max-4?0:viewport.scrollLeft+step,behavior:"smooth"});
+  },4500);};
+  viewport.addEventListener("pointerdown",stop,{passive:true});
+  viewport.addEventListener("pointerup",start,{passive:true});
+  viewport.addEventListener("pointercancel",start,{passive:true});
+  start();
+ }
+}
+document.getElementById("featuredBannerMount").addEventListener("click",event=>{
+ const button=event.target.closest("[data-featured-service]");
+ if(button)openServiceDetails(Number(button.dataset.featuredService));
+});
 function renderCategoryBanner(){
  const container=document.getElementById("categoryBanner");
  if(!container)return;
  container.hidden=!categoryBannerImage;
- container.innerHTML=categoryBannerImage?`<img src="${categoryBannerImage}" alt="Category banner"><div class="categoryBannerCopy"><span class="categoryBannerText"></span></div>`:"";
+ container.dataset.speed=categoryBannerEffects.speed || "normal";
+ container.innerHTML=categoryBannerImage?`<img src="${categoryBannerImage}" alt="Category banner" loading="eager" decoding="async"><div class="categoryBannerCopy"><span class="categoryBannerText"></span></div><div class="categoryBannerEffects" aria-hidden="true">${categoryBannerEffects.lights?'<span class="categoryBannerLights"></span>':""}${categoryBannerEffects.flowers?'<span class="categoryBannerGarland"><span>🌼</span><span>🌸</span><span>🌼</span><span>🌺</span><span>🌼</span><span>🌸</span><span>🌼</span></span>':""}</div>`:"";
  const text=container.querySelector(".categoryBannerText");
  if(text) text.textContent=categoryBannerMessages[categoryBannerTextIndex] || "";
 }
@@ -538,9 +697,34 @@ e.preventDefault();
 const message=document.getElementById("bookingMessage");
 const button=this.querySelector("button");
 if(!window.shebaMateFirebase?.db){message.textContent="Booking could not be sent. Please check your connection.";return;}
+if(!customerCoverageLoaded||customerCoverageError){message.textContent="Service availability could not be verified. Please wait and try again.";return;}
+if(customerCoverageEnabled&&(!customerAreasLoaded||customerAreasError)){message.textContent="Your service areas are still loading or unavailable. Please wait and try again.";return;}
 button.disabled=true; message.textContent="Sending your booking...";
 try{
- const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:document.getElementById("serviceChoice").value,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp()};
+ if(customerCoverageEnabled&&!selectedCustomerAreaId){message.textContent="Please select your service area before booking.";button.disabled=false;document.getElementById("customerLocationPicker").scrollIntoView({behavior:"smooth",block:"center"});return;}
+ const selectedArea=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
+ if(customerCoverageEnabled&&!selectedArea){
+  message.textContent="Your selected area is no longer available. Please choose an active service area.";
+  button.disabled=false;
+  document.getElementById("customerLocationPicker").scrollIntoView({behavior:"smooth",block:"center"});
+  return;
+ }
+ const selectedServiceValue=document.getElementById("serviceChoice").value;
+ const matchingService=services.find(service=>{
+  if(customerCoverageEnabled&&!isServiceAvailableInSelectedArea(service))return false;
+  const standard=service.name+" - ₹"+(Number(service.price)||0);
+  if(selectedServiceValue===standard)return true;
+  return (service.options||[]).some(option=>selectedServiceValue===service.name+" - "+option.name+" - ₹"+option.price);
+ });
+ if(!matchingService){
+  message.textContent=customerCoverageEnabled
+   ?"That service is not available in your selected area. Please choose another service."
+   :"Please select a valid service before booking.";
+  document.getElementById("serviceChoice").focus();
+  button.disabled=false;
+  return;
+ }
+ const booking={name:document.getElementById("customer").value.trim(),phone:document.getElementById("phone").value.trim(),service:selectedServiceValue,date:document.getElementById("date").value,time:document.getElementById("time").value,address:document.getElementById("address").value.trim(),extra:document.getElementById("extra").value.trim(),status:"Pending",createdAt:window.shebaMateFirebase.serverTimestamp(),...(customerCoverageEnabled?{serviceArea:[selectedArea.name,selectedArea.city,selectedArea.district].filter(Boolean).join(", ")}:{})};
  // Persist customer details at submission time as a reliable fallback to input events.
  try{localStorage.setItem(customerProfileKey,JSON.stringify({name:booking.name,phone:booking.phone,address:booking.address}));}catch(profileError){console.warn("Could not save customer details.",profileError);}
  const saved=await window.shebaMateFirebase.addDoc(window.shebaMateFirebase.collection(window.shebaMateFirebase.db,"bookings"),booking);
@@ -625,7 +809,12 @@ function renderSavedBookingIds(){
    try{await navigator.clipboard.writeText(order.id);copy.textContent="Copied ✓";}
    catch(error){window.prompt("Copy your Booking ID:",order.id);}
   });
-  card.append(idLine,copy);
+  const track=document.createElement("button");track.type="button";track.className="primary";track.textContent="Track This Booking";
+  track.addEventListener("click",()=>{
+   document.getElementById("ordersReference").value=order.id;
+   showMyOrders();
+  });
+  card.append(idLine,copy,track);
   if(order.service){const service=document.createElement("p");service.textContent="Service: "+order.service;card.appendChild(service);}
   if(order.date){const date=document.createElement("p");date.textContent="Date: "+order.date;card.appendChild(date);}
   list.appendChild(card);
@@ -633,9 +822,9 @@ function renderSavedBookingIds(){
 }
 async function showMyOrders(){
 const reference=document.getElementById("ordersReference").value.trim();
-const list=document.getElementById("myOrdersList");
-list.innerHTML="";
+const list=document.getElementById("myOrderStatusResult");
 renderSavedBookingIds();
+list.innerHTML="";
 if(!reference){return;}
 if(!window.shebaMateFirebase?.db || !window.shebaMateFirebase.getDoc || !window.shebaMateFirebase.doc){
  list.textContent="Order tracking is unavailable. Please refresh and try again.";return;
@@ -663,6 +852,35 @@ try{
 }
 }
 renderSavedBookingIds();
+
+let customerNotifications=[];
+function getReadNotificationIds(){try{return JSON.parse(localStorage.getItem("sm2_read_notifications")||"[]")}catch(e){return[]}}
+function renderCustomerNotifications(){
+ const list=document.getElementById("notificationList"),count=document.getElementById("notificationCount");
+ if(!list||!count)return;
+ const readIds=getReadNotificationIds();
+ const unread=customerNotifications.filter(item=>!readIds.includes(item.id)).length;
+ count.textContent=unread>99?"99+":String(unread);count.style.display=unread?"inline-grid":"none";
+ list.innerHTML="";
+ if(!customerNotifications.length){list.textContent="No new notifications right now.";return;}
+ customerNotifications.forEach(item=>{
+  const card=document.createElement("article");card.className="notificationCard"+(readIds.includes(item.id)?"":" unread");
+  if(item.image){const image=document.createElement("img");image.src=item.image;image.alt="";image.loading="lazy";card.appendChild(image);}
+  if(item.title){const title=document.createElement("h3");title.textContent=item.title;card.appendChild(title);}
+  if(item.message){const message=document.createElement("p");message.textContent=item.message;card.appendChild(message);}
+  const date=document.createElement("small");date.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Sheba Mate";
+  card.appendChild(date);list.appendChild(card);
+ });
+}
+window.addEventListener("shebaMateNotificationsLoaded",event=>{customerNotifications=Array.isArray(event.detail)?event.detail:[];renderCustomerNotifications();});
+document.getElementById("notificationBell").addEventListener("click",()=>{
+ document.getElementById("notificationInbox").classList.add("open");
+ const ids=customerNotifications.map(item=>item.id);
+ try{localStorage.setItem("sm2_read_notifications",JSON.stringify([...new Set([...getReadNotificationIds(),...ids])].slice(-300)));}catch(e){}
+ renderCustomerNotifications();
+});
+document.getElementById("notificationClose").addEventListener("click",()=>document.getElementById("notificationInbox").classList.remove("open"));
+document.getElementById("notificationInbox").addEventListener("click",event=>{if(event.target.id==="notificationInbox")event.currentTarget.classList.remove("open");});
 </script>
 </body>
 </html>
