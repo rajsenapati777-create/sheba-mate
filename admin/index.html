@@ -302,14 +302,15 @@ async function loadLocationServiceChoices(){
   const snap=await getDocs(collection(db,"services"));
   locationServiceOptions=snap.docs.map(d=>({id:d.id,name:d.data().name||"Service",enabled:d.data().enabled!==false})).filter(x=>x.enabled);
   host.replaceChildren();
-  if(!locationServiceOptions.length){host.textContent="No enabled services found.";return;}
+  if(!locationServiceOptions.length){host.textContent="No enabled services found.";return false;}
   locationServiceOptions.forEach(item=>{
    const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
    const input=document.createElement("input");input.type="checkbox";input.value=item.id;input.style.width="auto";
    const span=document.createElement("span");span.textContent=item.name;
    label.append(input,span);host.appendChild(label);
   });
- }catch(error){host.textContent="Could not load services: "+(error.code||error.message);}
+  return true;
+ }catch(error){locationServiceOptions=[];host.replaceChildren();host.textContent="Could not load services: "+(error.code||error.message);return false;}
 }
 function renderLocationAreaRecords(){
  const host=document.getElementById("locationAreaRecords");host.replaceChildren();
@@ -320,7 +321,8 @@ function renderLocationAreaRecords(){
   const info=document.createElement("p");info.textContent=(area.pinCode?"PIN "+area.pinCode+" · ":"")+(area.enabled===false?"Disabled":"Enabled")+" · "+(Array.isArray(area.serviceIds)?area.serviceIds.length:0)+" services";
   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
   edit.addEventListener("click",async()=>{
-   await loadLocationServiceChoices();
+   const loaded=await loadLocationServiceChoices();
+   if(!loaded){document.getElementById("locationAdminMessage").textContent="Could not load services. Please try Edit again.";return;}
    editingLocationAreaId=area.id;
    document.getElementById("locationDistrict").value=area.district||"";
    document.getElementById("locationCity").value=area.city||"";
