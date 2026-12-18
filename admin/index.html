@@ -345,7 +345,8 @@ async function saveLocationArea(){
  if(pinCode&&!/^\d{6}$/.test(pinCode)){message.textContent="PIN must contain exactly 6 digits.";return;}
  if(!serviceIds.length){message.textContent="Select at least one available service.";return;}
  button.disabled=true;message.textContent="Saving area…";
- const data={name,city,district,pinCode,serviceIds,enabled:true,updatedAt:serverTimestamp()};
+ const existingArea=editingLocationAreaId?locationAreaRecords.find(area=>area.id===editingLocationAreaId):null;
+ const data={name,city,district,pinCode,serviceIds,enabled:existingArea?existingArea.enabled!==false:true,updatedAt:serverTimestamp()};
  try{
   if(editingLocationAreaId) await updateDoc(doc(db,"serviceAreas",editingLocationAreaId),data);
   else await addDoc(collection(db,"serviceAreas"),{...data,createdAt:serverTimestamp()});
