@@ -124,11 +124,11 @@ small{color:#68758b}
 </section>
 <section id="banners">
 <h3>Banner Management</h3>
-<p>Top rotating banners — 4 images</p>
-<div class="item">Banner 1 <input id="topBanner1" type="file" accept="image/*"></div>
-<div class="item">Banner 2 <input id="topBanner2" type="file" accept="image/*"></div>
-<div class="item">Banner 3 <input id="topBanner3" type="file" accept="image/*"></div>
-<div class="item">Banner 4 <input id="topBanner4" type="file" accept="image/*"></div>
+<p>Popular Services — up to 4 swipeable banners. Choose an image and the service that opens when a customer taps it.</p>
+<div class="item"><strong>Popular Services Banner 1</strong><input id="topBanner1" type="file" accept="image/*"><label for="topBannerService1">Linked service</label><select id="topBannerService1"><option value="">Select linked service</option></select></div>
+<div class="item"><strong>Popular Services Banner 2</strong><input id="topBanner2" type="file" accept="image/*"><label for="topBannerService2">Linked service</label><select id="topBannerService2"><option value="">Select linked service</option></select></div>
+<div class="item"><strong>Popular Services Banner 3</strong><input id="topBanner3" type="file" accept="image/*"><label for="topBannerService3">Linked service</label><select id="topBannerService3"><option value="">Select linked service</option></select></div>
+<div class="item"><strong>Popular Services Banner 4</strong><input id="topBanner4" type="file" accept="image/*"><label for="topBannerService4">Linked service</label><select id="topBannerService4"><option value="">Select linked service</option></select></div>
 <p>Bottom Banner</p>
 <input id="bottomBanner" type="file" accept="image/*">
 <p>Banner below Categories</p>
@@ -233,7 +233,7 @@ function showAdmin(user) {
   adminApp.hidden = !authorised;
   if (authorised) {
     startDashboardLiveCounts();
-    loadAdminServices();
+    loadAdminServices().then(() => loadFeaturedBannerServiceOptions());
     loadAdminBookings();
     loadAdminCategories();
   }
@@ -596,6 +596,20 @@ addServiceButton.addEventListener("click", async () => {
 const bannerMessage = document.getElementById("bannerMessage");
 const saveBannersButton = document.getElementById("saveBannersButton");
 
+async function loadFeaturedBannerServiceOptions(){
+ try{
+  const [serviceSnapshot,bannerSnapshot]=await Promise.all([getDocs(collection(db,"services")),getDocs(collection(db,"banners"))]);
+  const serviceList=serviceSnapshot.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.enabled!==false);
+  for(let i=1;i<=4;i++){
+   const select=document.getElementById("topBannerService"+i);
+   const current=bannerSnapshot.docs.find(d=>d.id==="top-"+i)?.data()?.serviceId||"";
+   select.innerHTML='<option value="">Select linked service</option>';
+   serviceList.forEach(service=>{const option=document.createElement("option");option.value=service.id;option.textContent=service.name||"Service";select.appendChild(option);});
+   select.value=current;
+  }
+ }catch(error){bannerMessage.textContent="Could not load banner service links: "+(error.code||error.message);}
+}
+
 async function compressServiceDetailPhotos(files) {
   const photos = [];
   for (const file of files) {
@@ -672,11 +686,15 @@ saveBannersButton.addEventListener("click", async () => {
     for (let i = 1; i <= 4; i++) {
       const input = document.getElementById("topBanner" + i);
       const file = input.files && input.files[0];
-      if (file) tasks.push((async () => {
-        const image = await compressBannerImage(file);
+      const serviceId = document.getElementById("topBannerService" + i).value;
+      if (file || serviceId) tasks.push((async () => {
+        const existing = await getDocs(collection(db, "banners"));
+        const old = existing.docs.find(d => d.id === "top-" + i)?.data() || {};
+        const image = file ? await compressBannerImage(file) : (old.image || "");
+        if (!image) throw new Error("Choose an image for Popular Services Banner " + i + ".");
         await setDoc(doc(db, "banners", "top-" + i), {
-          position: "top", order: i, image, updatedAt: serverTimestamp()
-        });
+          position: "top", order: i, image, serviceId, updatedAt: serverTimestamp()
+        }, { merge: true });
       })());
     }
     const bottomFile = document.getElementById("bottomBanner").files[0];
