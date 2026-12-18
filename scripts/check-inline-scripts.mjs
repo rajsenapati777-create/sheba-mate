@@ -10,8 +10,8 @@ let failed = false;
 try {
   for (const file of files) {
     const html = fs.readFileSync(file, "utf8");
-    const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-      .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+      .filter(match => !/\bsrc\s*=/.test(match[1]));
 
     if (!scripts.length) {
       console.error(`FAIL ${file}: no inline script blocks found`);
@@ -20,7 +20,7 @@ try {
     }
 
     scripts.forEach((match, index) => {
-      const isModule = /\\btype\\s*=\\s*["']module["']/i.test(match[1]);
+      const isModule = /\btype\s*=\s*["']module["']/i.test(match[1]);
       const extension = isModule ? "mjs" : "js";
       const tempFile = path.join(tempDir, `${path.basename(file)}-${index + 1}.${extension}`);
       fs.writeFileSync(tempFile, match[2]);
