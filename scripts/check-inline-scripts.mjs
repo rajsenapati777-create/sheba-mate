@@ -38,5 +38,26 @@ try {
   fs.rmSync(tempDir, { recursive: true, force: true });
 }
 
+
+const customerHtml = fs.readFileSync("index.html", "utf8");
+const adminHtml = fs.readFileSync("admin/index.html", "utf8");
+const structuralChecks = [
+  ["customer service-area selector", customerHtml.includes('id="customerLocationPicker"')],
+  ["customer service detail photos", /serviceImages:\s*Array\.isArray\(service\.serviceImages\)/.test(customerHtml)],
+  ["customer covered / not-covered details", /covered:\s*Array\.isArray\(service\.covered\)/.test(customerHtml) && /notCovered:\s*Array\.isArray\(service\.notCovered\)/.test(customerHtml)],
+  ["promotional posters after eighth service", /position\s*===\s*7/.test(customerHtml) || /index\s*===\s*7/.test(customerHtml)],
+  ["admin service-area management", adminHtml.includes('id="saveLocationAreaButton"')],
+  ["admin service detail photo upload", adminHtml.includes('id="serviceDetailImages"')],
+  ["admin poster management", adminHtml.includes('id="savePromoPosterButton"')],
+  ["admin notification management", adminHtml.includes('id="saveNotificationButton"')],
+  ["unified Bookings & Orders navigation", /Bookings\s*&amp;\s*Orders|Bookings\s*&\s*Orders/.test(adminHtml)],
+  ["Cart UI remains removed", !/Add to Cart|View Cart|Open Cart/i.test(customerHtml)],
+  ["Login / Skip / OTP UI remains removed", !/Skip for now|Login\s*\/\s*Sign Up|Phone Number\s*\+\s*OTP/i.test(customerHtml)]
+];
+for (const [name, passed] of structuralChecks) {
+  console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
+  if (!passed) failed = true;
+}
+
 if (failed) process.exit(1);
 console.log("All ShebaMate inline JavaScript syntax checks passed.");
