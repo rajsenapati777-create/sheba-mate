@@ -227,7 +227,7 @@ try {
       .sort((x,y) => (Number(x.order)||0) - (Number(y.order)||0)).slice(0,5);
     renderServices();
   }, error => console.error("ShebaMate promotional posters listener failed", error));
-  onSnapshot(doc(db,"settings","tickerGlow"), glowDoc => {
+  onSnapshot(doc(db,"banners","tickerGlow"), glowDoc => {
     const ticker=document.querySelector(".ticker");
     if(ticker)ticker.classList.toggle("rubyGlow",!glowDoc.exists()||glowDoc.data().enabled!==false);
   }, error => console.error("Ticker glow setting listener failed",error));
