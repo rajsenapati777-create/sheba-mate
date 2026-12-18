@@ -451,9 +451,7 @@ function startCustomerLocationListeners(db){
   updateCustomerAreaUI();
  },error=>{
   console.error("Service coverage setting unavailable",error);
-  // Keep core browsing and guest booking available if the optional coverage
-  // setting cannot be read. Location filtering is only applied when explicitly enabled.
-  customerCoverageEnabled=false;customerCoverageLoaded=true;customerCoverageError=false;
+  customerCoverageLoaded=false;customerCoverageError=true;
   updateCustomerAreaUI();
  });
  onSnapshot(collection(db,"serviceAreas"),snap=>{
@@ -463,11 +461,7 @@ function startCustomerLocationListeners(db){
   updateCustomerAreaUI();
  },error=>{
   console.error("Service areas unavailable",error);
-  // Optional area-list permissions must not disable ordinary service browsing
-  // or guest bookings. Enforce area filtering only after the setting and list load.
-  customerServiceAreas=[];selectedCustomerAreaId="";
-  customerCoverageEnabled=false;customerCoverageLoaded=true;customerCoverageError=false;
-  customerAreasLoaded=true;customerAreasError=false;
+  customerServiceAreas=[];selectedCustomerAreaId="";customerAreasLoaded=false;customerAreasError=true;
   updateCustomerAreaUI();
  });
 }
