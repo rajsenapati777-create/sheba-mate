@@ -19,6 +19,7 @@ h2{color:#0745a9;font-size:21px;margin:23px 0 12px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:10px;background:#b7c5dd;margin:3px}
 .dot.active{width:22px;background:#0756ce}
 .ticker{background:#ffe600;color:#171717;padding:13px 0;overflow:hidden;white-space:nowrap;border-radius:9px;font-weight:900;margin:10px 0}
+.ticker.rubyGlow{box-shadow:0 0 0 2px #e91e63,0 0 12px 4px #e91e63,0 0 22px 7px #ff8ab6;animation:tickerRubyPulse 1.8s ease-in-out infinite alternate}@keyframes tickerRubyPulse{from{filter:brightness(1);box-shadow:0 0 0 1px #c2185b,0 0 8px 2px #e91e63}to{filter:brightness(1.08);box-shadow:0 0 0 2px #f06292,0 0 16px 5px #ec407a,0 0 24px 8px #ff9fbd}}
 .ticker span{display:inline-block;padding-left:100%;animation:move 18s linear infinite}
 @keyframes move{to{transform:translateX(-100%)}}
 .categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.categoryBanner{margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 5px 16px #b9c9df;min-height:95px;height:95px;display:flex;align-items:stretch;background:linear-gradient(115deg,#102d59,#0757a8 58%,#e87524)}.categoryBanner[hidden]{display:none}.categoryBanner img{display:block;flex:0 0 42%;width:42%;height:95px;object-fit:cover}.categoryBannerCopy{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 10px;text-align:center;color:#fff;position:relative;overflow:hidden}.categoryBannerText{display:block;font-size:clamp(13px,3.8vw,17px);line-height:1.25;font-weight:900;letter-spacing:.1px;text-shadow:0 2px 8px #001b42a8;animation:categoryTextIn .65s ease both}.categoryBannerText::after{content:"";display:block;width:30px;height:3px;border-radius:5px;background:#ffd166;margin:7px auto 0;box-shadow:0 0 10px #ffd166aa}@keyframes categoryTextIn{from{opacity:0;transform:translateY(10px);filter:brightness(1.8)}to{opacity:1;transform:translateY(0);filter:brightness(1)}}
@@ -226,6 +227,10 @@ try {
       .sort((x,y) => (Number(x.order)||0) - (Number(y.order)||0)).slice(0,5);
     renderServices();
   }, error => console.error("ShebaMate promotional posters listener failed", error));
+  onSnapshot(doc(db,"settings","tickerGlow"), glowDoc => {
+    const ticker=document.querySelector(".ticker");
+    if(ticker)ticker.classList.toggle("rubyGlow",!glowDoc.exists()||glowDoc.data().enabled!==false);
+  }, error => console.error("Ticker glow setting listener failed",error));
   onSnapshot(collection(db,"notifications"), snapshot => {
     const now=Date.now();
     const items=snapshot.docs.map(d=>({id:d.id,...d.data()}))
