@@ -319,7 +319,8 @@ function renderLocationAreaRecords(){
   const title=document.createElement("strong");title.textContent=[area.name,area.city,area.district].filter(Boolean).join(", ");
   const info=document.createElement("p");info.textContent=(area.pinCode?"PIN "+area.pinCode+" · ":"")+(area.enabled===false?"Disabled":"Enabled")+" · "+(Array.isArray(area.serviceIds)?area.serviceIds.length:0)+" services";
   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
-  edit.addEventListener("click",()=>{
+  edit.addEventListener("click",async()=>{
+   await loadLocationServiceChoices();
    editingLocationAreaId=area.id;
    document.getElementById("locationDistrict").value=area.district||"";
    document.getElementById("locationCity").value=area.city||"";
