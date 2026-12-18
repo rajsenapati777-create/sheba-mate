@@ -456,7 +456,7 @@ async function loadCategoryBannerEffects(){
 }
 async function loadPricingTypes(){
  try{
-  const snap=await getDoc(doc(db,"settings","public"));
+  const snap=await getDoc(doc(db,"settings","pricingTypesPreview"));
   if(snap.exists()&&Array.isArray(snap.data().items))pricingTypes=snap.data().items.map(value=>String(value).trim()).filter(Boolean).slice(0,100);
   renderPricingTypes();pricingTypeMessage.textContent="Pricing types loaded.";
  }catch(error){renderPricingTypes();pricingTypeMessage.textContent="Could not load pricing types: "+(error.code||error.message);}
