@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:web": "mkdir -p www && cp index.html www/index.html"
+    "build:web": "mkdir -p www && cp index.html www/index.html",
+    "check:syntax": "node scripts/check-inline-scripts.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
