@@ -119,10 +119,19 @@ small{color:#68758b}
 </section>
 <section id="locations">
 <h3>Service Location Management</h3>
-<label>Area Name</label><input placeholder="Enter service area">
-<button type="button">Add Area</button>
-<div class="item">Add · Edit · Enable/Disable · Remove service areas</div>
-<p><small>Customers will be informed when service is unavailable in their area.</small></p>
+<label><input id="locationRestrictionEnabled" type="checkbox" style="width:auto"> Enable location restriction</label>
+<p><small>OFF: all enabled services are visible. ON: customers see only services enabled for their selected area.</small></p>
+<div class="item">
+<label for="locationDistrict">District</label><input id="locationDistrict" maxlength="80" placeholder="District">
+<label for="locationCity">City / Block</label><input id="locationCity" maxlength="80" placeholder="City or Block">
+<label for="locationAreaName">Area / Locality</label><input id="locationAreaName" maxlength="100" placeholder="Area name">
+<label for="locationPin">PIN (optional)</label><input id="locationPin" inputmode="numeric" maxlength="6" placeholder="PIN code">
+<label>Services available in this area</label><div id="locationServiceChoices"><small>Loading services…</small></div>
+<button id="saveLocationAreaButton" type="button">Add Area</button>
+<button id="cancelLocationEditButton" type="button" hidden>Cancel Edit</button>
+<p id="locationAdminMessage" role="status"></p>
+</div>
+<div id="locationAreaRecords"><small>Loading service areas…</small></div>
 </section>
 <section id="banners">
 <h3>Banner Management</h3>
@@ -259,6 +268,89 @@ function startDashboardLiveCounts() {
   });
 }
 
+
+let locationAdminStarted=false, locationAreaRecords=[], editingLocationAreaId=null, locationServiceOptions=[];
+function resetLocationAreaForm(){
+ editingLocationAreaId=null;
+ ["locationDistrict","locationCity","locationAreaName","locationPin"].forEach(id=>document.getElementById(id).value="");
+ document.querySelectorAll("#locationServiceChoices input[type=checkbox]").forEach(x=>x.checked=false);
+ document.getElementById("saveLocationAreaButton").textContent="Add Area";
+ document.getElementById("cancelLocationEditButton").hidden=true;
+}
+async function loadLocationServiceChoices(){
+ const host=document.getElementById("locationServiceChoices");
+ try{
+  const snap=await getDocs(collection(db,"services"));
+  locationServiceOptions=snap.docs.map(d=>({id:d.id,name:d.data().name||"Service",enabled:d.data().enabled!==false})).filter(x=>x.enabled);
+  host.replaceChildren();
+  if(!locationServiceOptions.length){host.textContent="No enabled services found.";return;}
+  locationServiceOptions.forEach(item=>{
+   const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+   const input=document.createElement("input");input.type="checkbox";input.value=item.id;input.style.width="auto";
+   const span=document.createElement("span");span.textContent=item.name;
+   label.append(input,span);host.appendChild(label);
+  });
+ }catch(error){host.textContent="Could not load services: "+(error.code||error.message);}
+}
+function renderLocationAreaRecords(){
+ const host=document.getElementById("locationAreaRecords");host.replaceChildren();
+ if(!locationAreaRecords.length){host.textContent="No service areas added yet.";return;}
+ locationAreaRecords.forEach(area=>{
+  const card=document.createElement("div");card.className="item";
+  const title=document.createElement("strong");title.textContent=[area.name,area.city,area.district].filter(Boolean).join(", ");
+  const info=document.createElement("p");info.textContent=(area.pinCode?"PIN "+area.pinCode+" · ":"")+(area.enabled===false?"Disabled":"Enabled")+" · "+(Array.isArray(area.serviceIds)?area.serviceIds.length:0)+" services";
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
+  edit.addEventListener("click",()=>{
+   editingLocationAreaId=area.id;
+   document.getElementById("locationDistrict").value=area.district||"";
+   document.getElementById("locationCity").value=area.city||"";
+   document.getElementById("locationAreaName").value=area.name||"";
+   document.getElementById("locationPin").value=area.pinCode||"";
+   document.querySelectorAll("#locationServiceChoices input[type=checkbox]").forEach(x=>x.checked=(area.serviceIds||[]).includes(x.value));
+   document.getElementById("saveLocationAreaButton").textContent="Save Changes";
+   document.getElementById("cancelLocationEditButton").hidden=false;
+   document.getElementById("locationAreaName").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+  const toggle=document.createElement("button");toggle.type="button";toggle.textContent=area.enabled===false?"Enable":"Disable";
+  toggle.addEventListener("click",async()=>{try{await updateDoc(doc(db,"serviceAreas",area.id),{enabled:area.enabled===false,updatedAt:serverTimestamp()});}catch(e){document.getElementById("locationAdminMessage").textContent="Status update failed: "+(e.code||e.message);}});
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";
+  remove.addEventListener("click",async()=>{if(!confirm("Delete this service area?"))return;try{await deleteDoc(doc(db,"serviceAreas",area.id));if(editingLocationAreaId===area.id)resetLocationAreaForm();}catch(e){document.getElementById("locationAdminMessage").textContent="Delete failed: "+(e.code||e.message);}});
+  card.append(title,info,edit,toggle,remove);host.appendChild(card);
+ });
+}
+async function saveLocationArea(){
+ const message=document.getElementById("locationAdminMessage"),button=document.getElementById("saveLocationAreaButton");
+ const district=document.getElementById("locationDistrict").value.trim(),city=document.getElementById("locationCity").value.trim(),name=document.getElementById("locationAreaName").value.trim(),pinCode=document.getElementById("locationPin").value.trim();
+ const serviceIds=Array.from(document.querySelectorAll("#locationServiceChoices input[type=checkbox]:checked")).map(x=>x.value);
+ if(!name){message.textContent="Enter an area / locality name.";return;}
+ if(pinCode&&!/^\d{6}$/.test(pinCode)){message.textContent="PIN must contain exactly 6 digits.";return;}
+ if(!serviceIds.length){message.textContent="Select at least one available service.";return;}
+ button.disabled=true;message.textContent="Saving area…";
+ const data={name,city,district,pinCode,serviceIds,enabled:true,updatedAt:serverTimestamp()};
+ try{
+  if(editingLocationAreaId) await updateDoc(doc(db,"serviceAreas",editingLocationAreaId),data);
+  else await addDoc(collection(db,"serviceAreas"),{...data,createdAt:serverTimestamp()});
+  message.textContent="Service area saved to Firestore.";resetLocationAreaForm();
+ }catch(error){message.textContent="Save failed: "+(error.code||error.message||"unknown error");}
+ finally{button.disabled=false;}
+}
+function startLocationAdmin(){
+ if(locationAdminStarted)return;locationAdminStarted=true;
+ const toggle=document.getElementById("locationRestrictionEnabled");
+ onSnapshot(doc(db,"settings","serviceCoverage"),snap=>{
+  toggle.checked=snap.exists()&&snap.data().enabled===true;
+  document.getElementById("dashboardServiceAreas").textContent=String(locationAreaRecords.length);
+ },error=>{document.getElementById("locationAdminMessage").textContent="Coverage setting unavailable: "+(error.code||error.message);});
+ onSnapshot(collection(db,"serviceAreas"),snap=>{
+  locationAreaRecords=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||String(a.name||"").localeCompare(String(b.name||"")));
+  renderLocationAreaRecords();document.getElementById("dashboardServiceAreas").textContent=String(locationAreaRecords.length);
+ },error=>{document.getElementById("locationAreaRecords").textContent="Could not load areas: "+(error.code||error.message);});
+ loadLocationServiceChoices();
+ toggle.addEventListener("change",async()=>{try{await setDoc(doc(db,"settings","serviceCoverage"),{enabled:toggle.checked,updatedAt:serverTimestamp()},{merge:true});document.getElementById("locationAdminMessage").textContent="Location restriction setting saved."; }catch(e){toggle.checked=!toggle.checked;document.getElementById("locationAdminMessage").textContent="Setting save failed: "+(e.code||e.message);}});
+ document.getElementById("saveLocationAreaButton").addEventListener("click",saveLocationArea);
+ document.getElementById("cancelLocationEditButton").addEventListener("click",resetLocationAreaForm);
+}
+
 function showAdmin(user) {
   const authorised = user && user.uid === ADMIN_UID &&
     user.email && user.email.toLowerCase() === ADMIN_EMAIL;
@@ -266,6 +358,7 @@ function showAdmin(user) {
   adminApp.hidden = !authorised;
   if (authorised) {
     startDashboardLiveCounts();
+    startLocationAdmin();
     loadAdminServices().then(() => {
       loadFeaturedBannerServiceOptions();
       loadPromoPosterServices().then(loadPromoPosters);
