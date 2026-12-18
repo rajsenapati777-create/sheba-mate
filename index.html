@@ -426,7 +426,7 @@ function startCustomerLocationListeners(db){
 function normalizeCategoryValue(value){
   return String(value || "").trim().toLowerCase()
     .replace(/&/g, "and")
-    .replace(/[^\\u0980-\\u09FFa-z0-9]+/gi, " ")
+    .replace(/[^\u0980-\u09FFa-z0-9]+/gi, " ")
     .trim();
 }
 function getFilteredServices(){
