@@ -463,7 +463,11 @@ function startCustomerLocationListeners(db){
   updateCustomerAreaUI();
  },error=>{
   console.error("Service areas unavailable",error);
-  customerServiceAreas=[];selectedCustomerAreaId="";customerAreasLoaded=false;customerAreasError=true;
+  // Optional area-list permissions must not disable ordinary service browsing
+  // or guest bookings. Enforce area filtering only after the setting and list load.
+  customerServiceAreas=[];selectedCustomerAreaId="";
+  customerCoverageEnabled=false;customerCoverageLoaded=true;customerCoverageError=false;
+  customerAreasLoaded=true;customerAreasError=false;
   updateCustomerAreaUI();
  });
 }
