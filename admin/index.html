@@ -251,8 +251,8 @@ let tickerGlowEnabled = true;
 const tickerGlowToggle = document.getElementById("tickerGlowToggle");
 const tickerGlowMessage = document.getElementById("tickerGlowMessage");
 function renderTickerGlowToggle(){tickerGlowToggle.textContent=tickerGlowEnabled?"Glow Light: ON":"Glow Light: OFF";tickerGlowToggle.style.background=tickerGlowEnabled?"#c2185b":"#64748b";tickerGlowToggle.style.color="#fff";tickerGlowMessage.textContent=tickerGlowEnabled?"Ruby glow is enabled on the customer ticker.":"Ruby glow is disabled; plain yellow ticker remains."}
-async function loadTickerGlowSetting(){try{const snap=await getDoc(doc(db,"settings","tickerGlow"));tickerGlowEnabled=!snap.exists()||snap.data().enabled!==false;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Could not load setting: "+(error.code||error.message)}}
-tickerGlowToggle.addEventListener("click",async()=>{tickerGlowToggle.disabled=true;try{const next=!tickerGlowEnabled;await setDoc(doc(db,"settings","tickerGlow"),{enabled:next,updatedAt:serverTimestamp()},{merge:true});tickerGlowEnabled=next;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Save failed: "+(error.code||error.message)}finally{tickerGlowToggle.disabled=false}});
+async function loadTickerGlowSetting(){try{const snap=await getDoc(doc(db,"banners","tickerGlow"));tickerGlowEnabled=!snap.exists()||snap.data().enabled!==false;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Could not load setting: "+(error.code||error.message)}}
+tickerGlowToggle.addEventListener("click",async()=>{tickerGlowToggle.disabled=true;try{const next=!tickerGlowEnabled;await setDoc(doc(db,"banners","tickerGlow"),{enabled:next,updatedAt:serverTimestamp()},{merge:true});tickerGlowEnabled=next;renderTickerGlowToggle();}catch(error){tickerGlowMessage.textContent="Save failed: "+(error.code||error.message)}finally{tickerGlowToggle.disabled=false}});
 
 function startDashboardLiveCounts() {
   if (dashboardListenersStarted) return;
