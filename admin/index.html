@@ -58,6 +58,7 @@ small{color:#68758b}
 <a href="#bookings">Bookings</a>
 <a href="#locations">Locations</a>
 <a href="#banners">Banners</a>
+<a href="#posters">Posters</a>
 <a href="#whatsapp">WhatsApp</a>
 <a href="#orders">Customer Orders</a>
 <a href="#settings">Settings</a>
@@ -143,6 +144,21 @@ small{color:#68758b}
  <button id="saveBannersButton" type="button">Save Banners</button>
 <p id="bannerMessage" role="status"></p>
 <small>Choose images from your phone gallery. Images are compressed and saved in Firestore (not Firebase Storage); each image is limited to fit Firestore's document size limit.</small>
+</section>
+<section id="posters">
+<h3>Promotional Poster Management</h3>
+<p><small>Posters appear after the first 8 service cards. Each poster opens its linked service. Images are compressed and stored in Firestore; Firebase Storage is not used.</small></p>
+<label>Poster Title</label><input id="promoPosterTitle" maxlength="80" placeholder="e.g. Home Deep Cleaning">
+<label>Small Label</label><input id="promoPosterEyebrow" maxlength="35" placeholder="SPECIAL OFFER">
+<label>Short Description</label><textarea id="promoPosterMessage" maxlength="180" placeholder="Short description"></textarea>
+<label>Poster Image (phone gallery)</label><input id="promoPosterImage" type="file" accept="image/*">
+<label>Linked Service</label><select id="promoPosterService"><option value="">Select service</option></select>
+<label>Display Order</label><input id="promoPosterOrder" type="number" min="1" max="99" value="1">
+<label><input id="promoPosterEnabled" type="checkbox" checked style="width:auto;margin-right:7px"> Show on customer homepage</label>
+<input id="promoPosterEditingId" type="hidden">
+<button id="savePromoPosterButton" type="button">Save Poster</button>
+<button id="cancelPromoPosterEditButton" type="button" hidden>Cancel Edit</button>
+<p id="promoPosterMessage" role="status"></p><div id="promoPosterRecords"><small>Loading posters...</small></div>
 </section>
 <section id="whatsapp">
 <h3>WhatsApp Settings</h3>
@@ -233,7 +249,10 @@ function showAdmin(user) {
   adminApp.hidden = !authorised;
   if (authorised) {
     startDashboardLiveCounts();
-    loadAdminServices().then(() => loadFeaturedBannerServiceOptions());
+    loadAdminServices().then(() => {
+      loadFeaturedBannerServiceOptions();
+      loadPromoPosterServices().then(loadPromoPosters);
+    });
     loadAdminBookings();
     loadAdminCategories();
   }
@@ -595,6 +614,75 @@ addServiceButton.addEventListener("click", async () => {
 
 const bannerMessage = document.getElementById("bannerMessage");
 const saveBannersButton = document.getElementById("saveBannersButton");
+const promoPosterMessage = document.getElementById("promoPosterMessage");
+const promoPosterRecords = document.getElementById("promoPosterRecords");
+let promoPosterServices=[],promoPosterItems=[];
+async function loadPromoPosterServices(){
+ try{const snap=await getDocs(collection(db,"services"));promoPosterServices=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.enabled!==false).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
+ const select=document.getElementById("promoPosterService"),current=select.value;select.innerHTML='<option value="">Select service</option>';
+ promoPosterServices.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name||"Service";select.appendChild(o);});
+ if(promoPosterServices.some(s=>s.id===current))select.value=current;
+ }catch(e){promoPosterMessage.textContent="Service list failed: "+(e.code||e.message);}
+}
+async function loadPromoPosters(){
+ promoPosterRecords.textContent="Loading posters...";
+ try{const snap=await getDocs(collection(db,"promoPosters"));promoPosterItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0));renderPromoPosterRecords();}
+ catch(e){promoPosterRecords.textContent="Poster load failed: "+(e.code||e.message);}
+}
+function renderPromoPosterRecords(){
+ promoPosterRecords.innerHTML="";if(!promoPosterItems.length){promoPosterRecords.textContent="No promotional posters added yet.";return;}
+ promoPosterItems.forEach(p=>{
+  const row=document.createElement("div");row.className="item";row.style.cssText="display:grid;grid-template-columns:100px 1fr;gap:12px";
+  const img=document.createElement("img");img.src=p.imageUrl||"";img.alt=p.title||"Promotional poster";img.style.cssText="width:100px;height:135px;object-fit:cover;border-radius:8px";
+  const details=document.createElement("div"),title=document.createElement("strong"),info=document.createElement("p"),actions=document.createElement("div");
+  title.textContent=p.title||"Untitled poster";info.textContent=(promoPosterServices.find(s=>s.id===p.serviceId)?.name||p.serviceName||"Service not found")+" · Order "+(Number(p.order)||1)+" · "+(p.enabled===false?"Hidden":"Visible");
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.addEventListener("click",()=>editPromoPoster(p.id));
+  const toggle=document.createElement("button");toggle.type="button";toggle.textContent=p.enabled===false?"Show":"Hide";toggle.addEventListener("click",()=>togglePromoPoster(p.id));
+  const del=document.createElement("button");del.type="button";del.textContent="Delete";del.addEventListener("click",()=>deletePromoPoster(p.id));
+  actions.append(edit,toggle,del);details.append(title,info,actions);row.append(img,details);promoPosterRecords.appendChild(row);
+ });
+}
+function resetPromoPosterForm(){
+ ["promoPosterTitle","promoPosterEyebrow","promoPosterMessage","promoPosterEditingId"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("promoPosterImage").value="";document.getElementById("promoPosterService").value="";
+ document.getElementById("promoPosterOrder").value=String(promoPosterItems.length+1);document.getElementById("promoPosterEnabled").checked=true;
+ document.getElementById("savePromoPosterButton").textContent="Save Poster";document.getElementById("cancelPromoPosterEditButton").hidden=true;
+}
+function editPromoPoster(id){
+ const p=promoPosterItems.find(x=>x.id===id);if(!p)return;
+ document.getElementById("promoPosterEditingId").value=id;document.getElementById("promoPosterTitle").value=p.title||"";
+ document.getElementById("promoPosterEyebrow").value=p.eyebrow||"";document.getElementById("promoPosterMessage").value=p.message||"";
+ document.getElementById("promoPosterService").value=p.serviceId||"";document.getElementById("promoPosterOrder").value=Number(p.order)||1;
+ document.getElementById("promoPosterEnabled").checked=p.enabled!==false;document.getElementById("savePromoPosterButton").textContent="Update Poster";
+ document.getElementById("cancelPromoPosterEditButton").hidden=false;promoPosterMessage.textContent="Select a new image only to replace the existing one.";
+ document.getElementById("posters").scrollIntoView({behavior:"smooth"});
+}
+async function togglePromoPoster(id){
+ const p=promoPosterItems.find(x=>x.id===id);if(!p)return;
+ try{await updateDoc(doc(db,"promoPosters",id),{enabled:p.enabled===false,updatedAt:serverTimestamp()});await loadPromoPosters();}
+ catch(e){promoPosterMessage.textContent="Visibility update failed: "+(e.code||e.message);}
+}
+async function deletePromoPoster(id){
+ const p=promoPosterItems.find(x=>x.id===id);if(!p||!confirm('Delete poster "'+(p.title||"")+'" permanently?'))return;
+ try{await deleteDoc(doc(db,"promoPosters",id));await loadPromoPosters();promoPosterMessage.textContent="Poster deleted.";}
+ catch(e){promoPosterMessage.textContent="Delete failed: "+(e.code||e.message);}
+}
+document.getElementById("savePromoPosterButton").addEventListener("click",async()=>{
+ const button=document.getElementById("savePromoPosterButton"),title=document.getElementById("promoPosterTitle").value.trim();
+ const serviceId=document.getElementById("promoPosterService").value,file=document.getElementById("promoPosterImage").files[0];
+ const editingId=document.getElementById("promoPosterEditingId").value,existing=promoPosterItems.find(p=>p.id===editingId);
+ if(!title||!serviceId||(!file&&!existing?.imageUrl)){promoPosterMessage.textContent="Title, image and linked service are required.";return;}
+ const service=promoPosterServices.find(s=>s.id===serviceId);if(!service){promoPosterMessage.textContent="Select a valid service.";return;}
+ button.disabled=true;promoPosterMessage.textContent="Compressing and saving poster...";
+ try{
+  const imageUrl=file?await compressBannerImage(file):existing.imageUrl;
+  const data={title,eyebrow:document.getElementById("promoPosterEyebrow").value.trim()||"SHEBAMATE SERVICE",message:document.getElementById("promoPosterMessage").value.trim(),imageUrl,serviceId,serviceName:service.name||"",order:Math.max(1,Number(document.getElementById("promoPosterOrder").value)||1),enabled:document.getElementById("promoPosterEnabled").checked,updatedAt:serverTimestamp()};
+  if(editingId)await updateDoc(doc(db,"promoPosters",editingId),data);else await addDoc(collection(db,"promoPosters"),{...data,createdAt:serverTimestamp()});
+  promoPosterMessage.textContent="Poster saved successfully.";resetPromoPosterForm();await loadPromoPosters();
+ }catch(e){promoPosterMessage.textContent="Poster save failed: "+(e.code||e.message||"unknown error");}
+ finally{button.disabled=false;}
+});
+document.getElementById("cancelPromoPosterEditButton").addEventListener("click",resetPromoPosterForm);
 
 async function loadFeaturedBannerServiceOptions(){
  try{
