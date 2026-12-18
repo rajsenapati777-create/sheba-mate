@@ -131,6 +131,7 @@ button{cursor:pointer}
   </div>
 </div>
 <header id="logo">
+<button id="accountLogin" type="button" onclick="window.openCustomerLogin()" style="position:absolute;left:15px;top:14px;border:1px solid #ffffff66;background:#ffffff20;color:#fff;border-radius:30px;padding:9px 12px;font-weight:800">Login</button>
 <button id="notificationBell" class="notificationBell" type="button" aria-label="Open notifications">🔔 <span id="notificationCount" class="notificationCount">0</span></button>
 <h1 class="headerBrandTitle"><span class="headerIconWrap"><svg class="shebaHouseIcon" viewBox="0 0 88 72" role="img" aria-label="ShebaMate S M monogram with simple traditional broom" xmlns="http://www.w3.org/2000/svg">
 <path d="M31 12C25 7 15 7 9 12C2 18 6 26 16 29L25 32C35 35 35 43 27 49C19 55 9 52 4 46" fill="none" stroke="#FF9933" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -314,16 +315,28 @@ try {
   const playAttempt=video.play();
   if(playAttempt&&typeof playAttempt.catch==="function")playAttempt.catch(()=>{});
  }
+ const loginScreen=document.getElementById("customerLoginScreen");
+ const accountButton=document.getElementById("accountLogin");
+ const guestKey="sm2_guest_choice";
+ window.openCustomerLogin=function(){
+  loginScreen.classList.add("visible");
+ };
+ function refreshAccountButton(){
+  if(accountButton) accountButton.textContent=localStorage.getItem(guestKey)==="guest"?"Guest":"Login";
+ }
  start.addEventListener("click",()=>{
   screen.classList.add("leaving");
   window.setTimeout(()=>{
    screen.style.display="none";
-   document.getElementById("customerLoginScreen").classList.add("visible");
+   if(localStorage.getItem(guestKey)!=="guest") loginScreen.classList.add("visible");
   },600);
  });
  document.getElementById("customerSkipLogin").addEventListener("click",()=>{
-  document.getElementById("customerLoginScreen").classList.remove("visible");
+  localStorage.setItem(guestKey,"guest");
+  loginScreen.classList.remove("visible");
+  refreshAccountButton();
  });
+ refreshAccountButton();
 })();
 const defaultServices=[
 {name:"Home Cleaning",price:250,icon:"🏠",description:"Professional home cleaning service. Details can be confirmed during booking."},
