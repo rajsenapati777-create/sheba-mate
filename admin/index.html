@@ -689,19 +689,21 @@ function loadAdminBookings() {
         const selectedStatus = status.value;
         save.disabled = true;
         save.textContent = "Saving...";
-        recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
         try {
           const updatedAt = serverTimestamp();
           await updateDoc(doc(db, "bookings", bookingDoc.id), {
             status: selectedStatus, updatedAt
           });
-          save.textContent = "Updated ✓";
           try {
             await setDoc(doc(db, "orderTracking", bookingDoc.id), {
               status: selectedStatus, updatedAt
             });
+            recentlyUpdatedBookingStatuses.set(bookingDoc.id, selectedStatus);
+            save.textContent = "Updated ✓";
           } catch (trackingError) {
-            serviceMessage.textContent = "Booking status saved. Customer tracking sync needs Firestore orderTracking permission: " + (trackingError.code || trackingError.message || "permission check required");
+            recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
+            save.textContent = "Booking Saved · Tracking Failed";
+            serviceMessage.textContent = "Booking status saved, but customer tracking did not sync. Check Firestore orderTracking permission: " + (trackingError.code || trackingError.message || "permission check required");
           }
         } catch (error) {
           recentlyUpdatedBookingStatuses.delete(bookingDoc.id);
