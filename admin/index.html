@@ -400,7 +400,7 @@ const addServiceButton = document.getElementById("addServiceButton");
 const cancelServiceEditButton = document.getElementById("cancelServiceEditButton");
 let editingServiceId = null;
 
-const defaultPricingTypes=["Fixed Price"];
+const defaultPricingTypes=["Fixed Price","Monthly","Per Minute","Per Hour","Percentage"];
 let pricingTypes=[...defaultPricingTypes];
 const pricingTypeSelect=document.getElementById("servicePricingType");
 const pricingTypeRecords=document.getElementById("pricingTypeRecords");
@@ -438,7 +438,7 @@ function renderPricingTypes(){
 async function persistPricingTypes(next){
  const button=document.getElementById("addPricingTypeButton");button.disabled=true;
  try{
-  await setDoc(doc(db,"settings","public"),{items:next,updatedAt:serverTimestamp()},{merge:true});
+  await setDoc(doc(db,"settings","pricingTypesPreview"),{items:next,updatedAt:serverTimestamp()},{merge:true});
   pricingTypes=next;renderPricingTypes();pricingTypeMessage.textContent="Pricing types saved ✓";
  }catch(error){pricingTypeMessage.textContent="Save failed: "+(error.code||error.message||"unknown error");}
  finally{button.disabled=false;}
