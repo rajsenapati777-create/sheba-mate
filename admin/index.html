@@ -602,7 +602,12 @@ async function getBookingServiceImages() {
   snapshot.forEach(serviceDoc => {
     const service = serviceDoc.data();
     const key = String(service.name || "").trim().replace(/\s+/g, " ").toLowerCase();
-    if (key && service.image) bookingServiceImageCache.set(key, service.image);
+    const primaryPhoto = (typeof service.image === "string" && service.image.trim())
+      ? service.image.trim()
+      : (Array.isArray(service.serviceImages)
+          ? service.serviceImages.find(photo => typeof photo === "string" && photo.trim())
+          : "");
+    if (key && primaryPhoto) bookingServiceImageCache.set(key, primaryPhoto);
   });
   return bookingServiceImageCache;
 }
@@ -641,7 +646,7 @@ function loadAdminBookings() {
         image.src = servicePhoto;
         image.alt = (item.service || "Booked service") + " photo";
         image.loading = "lazy";
-        image.style.cssText = "display:block;width:100%;max-width:180px;height:112px;object-fit:cover;border-radius:10px;margin:0 0 10px;";
+        image.style.cssText = "display:block;width:110px;max-width:110px;height:76px;object-fit:cover;border-radius:8px;margin:0 0 8px;";
         row.appendChild(image);
       }
       const details = document.createElement("div");
