@@ -373,6 +373,8 @@ function isServiceAvailableInSelectedArea(service){
  if(!customerCoverageLoaded||customerCoverageError)return false;
  if(!customerCoverageEnabled)return true;
  if(!customerAreasLoaded||customerAreasError)return false;
+ // Area selection is optional: browse all services until a customer chooses a locality.
+ if(!selectedCustomerAreaId)return true;
  const area=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
  return !!area&&Array.isArray(area.serviceIds)&&area.serviceIds.includes(service.id);
 }
@@ -395,7 +397,7 @@ function updateCustomerAreaUI(){
  const available=customerServiceAreas.filter(x=>x.enabled!==false);
  select.innerHTML='<option value="">Select your area</option>'+available.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML([x.name,x.city,x.district].filter(Boolean).join(", "))+(x.pinCode?" - "+escapeHTML(x.pinCode):"")+'</option>').join("");
  if(available.some(x=>x.id===selectedCustomerAreaId))select.value=selectedCustomerAreaId;else selectedCustomerAreaId="";
- hint.textContent=selectedCustomerAreaId?"Showing services available in your selected area.":"Please select your area to see available services.";
+ hint.textContent=selectedCustomerAreaId?"Showing services available in your selected area.":"Choose your area to filter services; you can browse all services without selecting one.";
  renderServices();
 }
 document.getElementById("customerServiceArea").addEventListener("change",event=>{
@@ -433,7 +435,6 @@ function normalizeCategoryValue(value){
 }
 function getFilteredServices(){
   if(!customerCoverageLoaded)return [];
-  if(customerCoverageEnabled&&!selectedCustomerAreaId)return [];
   const areaFiltered=services.map((service,index)=>({service,index})).filter(({service})=>isServiceAvailableInSelectedArea(service));
   if (!activeCategory) return areaFiltered;
   const selected = categories.find(category => category.key === activeCategory);
