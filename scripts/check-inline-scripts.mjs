@@ -43,6 +43,7 @@ const customerHtml = fs.readFileSync("index.html", "utf8");
 const adminHtml = fs.readFileSync("admin/index.html", "utf8");
 const structuralChecks = [
   ["customer service-area selector", customerHtml.includes('id="customerLocationPicker"')],
+  ["area selection is optional for browsing", /if\(!selectedCustomerAreaId\)return true/.test(customerHtml) && !/customerCoverageEnabled&&!selectedCustomerAreaId\)return \[\]/.test(customerHtml)],
   ["customer service detail photos", /serviceImages:\s*Array\.isArray\(service\.serviceImages\)/.test(customerHtml)],
   ["customer covered / not-covered details", /covered:\s*Array\.isArray\(service\.covered\)/.test(customerHtml) && /notCovered:\s*Array\.isArray\(service\.notCovered\)/.test(customerHtml)],
   ["promotional posters after eighth service", /position\s*===\s*7/.test(customerHtml) || /index\s*===\s*7/.test(customerHtml)],
