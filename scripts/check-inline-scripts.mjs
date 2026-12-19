@@ -52,8 +52,8 @@ const structuralChecks = [
   ["admin notification management", adminHtml.includes('id="saveNotificationButton"')],
   ["unified Bookings & Orders navigation", /Bookings\s*&amp;\s*Orders|Bookings\s*&\s*Orders/.test(adminHtml)],
   ["Cart UI remains removed", !/Add to Cart|View Cart|Open Cart/i.test(customerHtml)],
-  ["Customer Login / Skip screen restored", customerHtml.includes('id="customerLoginScreen"') && customerHtml.includes('id="customerLoginPhone"') && customerHtml.includes('id="customerSkipLogin"')],
-  ["OTP provider is not falsely marked active", customerHtml.includes("OTP service setup is not complete yet.") && customerHtml.includes('id="customerOtpContinue" type="button" disabled')]
+  ["Customer Login / Skip / OTP flow remains removed", !/customerLoginScreen|customerLoginPhone|customerSkipLogin|customerOtpContinue|openCustomerLogin|OTP Login|OTP service setup/i.test(customerHtml)],
+  ["Customer header has no Login button", !/id="accountLogin"|>Login<\/button>/i.test(customerHtml)]
 ];
 for (const [name, passed] of structuralChecks) {
   console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
