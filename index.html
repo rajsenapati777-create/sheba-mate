@@ -370,9 +370,10 @@ window.addEventListener("shebaMateCategoriesLoaded", event => {
 
 let customerCoverageEnabled=false, customerCoverageLoaded=false, customerAreasLoaded=false, customerCoverageError=false, customerAreasError=false, customerServiceAreas=[], selectedCustomerAreaId="";
 function isServiceAvailableInSelectedArea(service){
- if(!customerCoverageLoaded||customerCoverageError)return false;
+ // Location is a filter, never a gate: if its settings cannot be read, keep browsing available.
+ if(!customerCoverageLoaded||customerCoverageError)return true;
  if(!customerCoverageEnabled)return true;
- if(!customerAreasLoaded||customerAreasError)return false;
+ if(!customerAreasLoaded||customerAreasError)return true;
  // Area selection is optional: browse all services until a customer chooses a locality.
  if(!selectedCustomerAreaId)return true;
  const area=customerServiceAreas.find(x=>x.id===selectedCustomerAreaId&&x.enabled!==false);
@@ -434,7 +435,6 @@ function normalizeCategoryValue(value){
     .trim();
 }
 function getFilteredServices(){
-  if(!customerCoverageLoaded)return [];
   const areaFiltered=services.map((service,index)=>({service,index})).filter(({service})=>isServiceAvailableInSelectedArea(service));
   if (!activeCategory) return areaFiltered;
   const selected = categories.find(category => category.key === activeCategory);
