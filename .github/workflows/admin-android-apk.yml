@@ -1,0 +1,122 @@
+name: Build ShebaMate Admin Android APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "admin/index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/admin-android-apk.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "admin/index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/admin-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      SHEBAMATE_KEYSTORE_PATH: /tmp/shebamate-signing.jks
+      SHEBAMATE_KEY_ALIAS: ${{ secrets.SHEBAMATE_KEY_ALIAS }}
+      SHEBAMATE_KEY_PASSWORD: ${{ secrets.SHEBAMATE_KEY_PASSWORD }}
+      SHEBAMATE_KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
+      SHEBAMATE_KEYSTORE_BASE64: ${{ secrets.SHEBAMATE_KEYSTORE_BASE64 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android sdkmanager was not found on the runner."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Prepare Admin web assets and app identity
+        run: |
+          mkdir -p www
+          cp admin/index.html www/index.html
+          node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync("capacitor.config.json","utf8")); p.appId="com.shebamate.admin"; p.appName="ShebaMate Admin"; fs.writeFileSync("capacitor.config.json", JSON.stringify(p,null,2)+"\n");'
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Set Admin app version
+        run: |
+          sed -i 's/versionCode 1/versionCode 2/; s/versionName "1.0"/versionName "2.0"/' android/app/build.gradle
+
+      - name: Configure persistent Android signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SHEBAMATE_KEYSTORE_BASE64"
+          test -n "$SHEBAMATE_KEYSTORE_PASSWORD"
+          test -n "$SHEBAMATE_KEY_ALIAS"
+          test -n "$SHEBAMATE_KEY_PASSWORD"
+          printf '%s' "$SHEBAMATE_KEYSTORE_BASE64" | base64 --decode > "$SHEBAMATE_KEYSTORE_PATH"
+          keytool -list -keystore "$SHEBAMATE_KEYSTORE_PATH" -storepass "$SHEBAMATE_KEYSTORE_PASSWORD" -alias "$SHEBAMATE_KEY_ALIAS" >/dev/null
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  persistent {
+                      storeFile file(System.getenv("SHEBAMATE_KEYSTORE_PATH"))
+                      storePassword System.getenv("SHEBAMATE_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("SHEBAMATE_KEY_ALIAS")
+                      keyPassword System.getenv("SHEBAMATE_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.persistent
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Build signed Admin APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+
+      - name: Upload signed Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShebaMate-Admin-signed-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
