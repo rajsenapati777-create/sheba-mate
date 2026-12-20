@@ -203,7 +203,7 @@ button{cursor:pointer}
   <div class="welcomeGlow" aria-hidden="true"></div><div class="welcomeGlow two" aria-hidden="true"></div>
   <div class="welcomeVideoFrame">
     <video id="welcomeVideo" autoplay muted playsinline loop preload="auto" title="Sheba Mate welcome video">
-      <source src="./VID_20261216012132.mp4" type="video/mp4">
+      <source src="https://rajsenapati777-create.github.io/sheba-mate-preview/VID_20261216012132.mp4" type="video/mp4">
     </video>
   </div>
   <div class="welcomeVideoAction">
@@ -1145,6 +1145,15 @@ try{
  list.textContent=error?.code==="permission-denied"?"Order tracking permission was denied. Please contact ShebaMate support.":"Could not check order status. Please try again.";
 }
 }
+(function(){
+ const video=document.getElementById("welcomeVideo");
+ if(video){
+  const tryPlay=function(){const result=video.play();if(result&&result.catch)result.catch(function(){});};
+  video.addEventListener("canplay",tryPlay);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)tryPlay();});
+  tryPlay();
+ }
+})();
 window.startShebaMate = function(){
  const welcome=document.getElementById("welcomeScreen"); if(welcome) welcome.style.display="none";
 };
