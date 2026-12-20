@@ -42,11 +42,11 @@ try {
 const customerHtml = fs.readFileSync("index.html", "utf8");
 const adminHtml = fs.readFileSync("admin/index.html", "utf8");
 const structuralChecks = [
-  ["customer service-area selector", customerHtml.includes('id="customerLocationPicker"')],
-  ["area selection is optional for browsing", /if\(!selectedCustomerAreaId\)return true/.test(customerHtml) && !/customerCoverageEnabled&&!selectedCustomerAreaId\)return \[\]/.test(customerHtml)],
+  ["customer service-area selector", customerHtml.includes('id="customerLocationPanel"')],
+  ["area selection is optional for browsing", /if\(!locationConfig\.enabled\|\|!selectedAreaId\)return true/.test(customerHtml)],
   ["customer service detail photos", /serviceImages:\s*Array\.isArray\(service\.serviceImages\)/.test(customerHtml)],
   ["customer covered / not-covered details", /covered:\s*Array\.isArray\(service\.covered\)/.test(customerHtml) && /notCovered:\s*Array\.isArray\(service\.notCovered\)/.test(customerHtml)],
-  ["promotional posters after eighth service", /position\s*===\s*7/.test(customerHtml) || /index\s*===\s*7/.test(customerHtml)],
+  ["promotional posters after eighth service", /position\s*===\s*7/.test(customerHtml)],
   ["admin service-area management", adminHtml.includes('id="saveLocationAreaButton"')],
   ["admin service detail photo upload", adminHtml.includes('id="serviceDetailImages"')],
   ["admin poster management", adminHtml.includes('id="savePromoPosterButton"')],
