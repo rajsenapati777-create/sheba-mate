@@ -28,6 +28,11 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      SHEBAMATE_KEYSTORE_PATH: /tmp/shebamate-signing.jks
+      SHEBAMATE_KEY_ALIAS: ${{ secrets.SHEBAMATE_KEY_ALIAS }}
+      SHEBAMATE_KEY_PASSWORD: ${{ secrets.SHEBAMATE_KEY_PASSWORD }}
+      SHEBAMATE_KEYSTORE_PASSWORD: ${{ secrets.SHEBAMATE_KEYSTORE_PASSWORD }}
+      SHEBAMATE_KEYSTORE_BASE64: ${{ secrets.SHEBAMATE_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -65,14 +70,53 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Build Admin debug APK
+      - name: Set Admin app version
+        run: |
+          sed -i 's/versionCode 1/versionCode 2/; s/versionName "1.0"/versionName "2.0"/' android/app/build.gradle
+
+      - name: Configure persistent Android signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SHEBAMATE_KEYSTORE_BASE64"
+          test -n "$SHEBAMATE_KEYSTORE_PASSWORD"
+          test -n "$SHEBAMATE_KEY_ALIAS"
+          test -n "$SHEBAMATE_KEY_PASSWORD"
+          printf '%s' "$SHEBAMATE_KEYSTORE_BASE64" | base64 --decode > "$SHEBAMATE_KEYSTORE_PATH"
+          keytool -list -keystore "$SHEBAMATE_KEYSTORE_PATH" -storepass "$SHEBAMATE_KEYSTORE_PASSWORD" -alias "$SHEBAMATE_KEY_ALIAS" >/dev/null
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  persistent {
+                      storeFile file(System.getenv("SHEBAMATE_KEYSTORE_PATH"))
+                      storePassword System.getenv("SHEBAMATE_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("SHEBAMATE_KEY_ALIAS")
+                      keyPassword System.getenv("SHEBAMATE_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.persistent
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Build signed Admin APK
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Upload Admin APK
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+
+      - name: Upload signed Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: ShebaMate-Admin-debug-apk
+          name: ShebaMate-Admin-signed-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
